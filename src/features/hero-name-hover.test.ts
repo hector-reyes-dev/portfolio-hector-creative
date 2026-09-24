@@ -444,12 +444,15 @@ describe('Gates de entorno: hover fino, movimiento reducido e híbridos', () => 
   it('eventos touch y pen de un híbrido no activan el efecto; el mouse sí', () => {
     const letter = lettersOf(mountName())[0];
     initName();
+    // Deja asentar la entrada automática de carga antes de probar los gates de puntero.
+    vi.advanceTimersByTime(1200);
 
     hoverLetter(letter, 'touch');
     expect(letter.hasAttribute('data-active')).toBe(false);
     hoverLetter(letter, 'pen');
     expect(letter.hasAttribute('data-active')).toBe(false);
-    expect(tilesOf(letter)).toHaveLength(0);
+    // Los tiles ya existen desde la entrada de carga; touch/pen no los retira ni los activa.
+    expect(tilesOf(letter)).toHaveLength(2);
 
     hoverLetter(letter, 'mouse');
     expect(letter.hasAttribute('data-active')).toBe(true);
@@ -510,5 +513,107 @@ describe('Cleanup y reinit', () => {
     vi.advanceTimersByTime(180);
     expect(letter.hasAttribute('data-active')).toBe(false);
     expect(second).toBe(first); // el cleanup compartido sigue siendo el mismo
+  });
+});
+
+describe('Entrada automática en la primera vista y en el retorno de foco de la ventana', () => {
+  it('la carga inicial muestra las once letras con tile y las cede al texto tras sostenerlas', () => {
+    const root = mountName();
+    const letters = lettersOf(root);
+
+    initName();
+
+    for (const letter of letters) {
+      expect(letter.hasAttribute('data-active')).toBe(true);
+      expect(tilesOf(letter)).toHaveLength(2);
+    }
+
+    // Ninguna letra suelta antes del mínimo posible de sostenido (base sin margen aleatorio).
+    vi.advanceTimersByTime(649);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    // Pasado el máximo posible (base + margen aleatorio), todas cedieron el paso al texto.
+    vi.advanceTimersByTime(551);
+    for (const letter of letters) {
+      expect(letter.hasAttribute('data-active')).toBe(false);
+    }
+    // Nombre accesible/copiable intacto durante y después de la entrada.
+    expect(root.textContent).toBe('Héctor Reyes');
+  });
+
+  it('cada letra se desvanece en un instante propio: el margen aleatorio escalona la salida', () => {
+    const letters = lettersOf(mountName());
+    const random = vi.spyOn(Math, 'random');
+    random
+      .mockReturnValueOnce(0) // letra 0: variante
+      .mockReturnValueOnce(0) // letra 0: margen aleatorio 0 → sostenida 650 ms
+      .mockReturnValueOnce(0) // letra 1: variante
+      .mockReturnValueOnce(1) // letra 1: margen aleatorio máximo → sostenida 1150 ms
+      .mockReturnValue(0); // resto de letras: 650 ms, no participan de esta aserción
+
+    initName();
+
+    vi.advanceTimersByTime(650);
+    expect(letters[0].hasAttribute('data-active')).toBe(false); // ya empezó a desvanecerse
+    expect(letters[1].hasAttribute('data-active')).toBe(true); // sigue sostenida 500 ms más
+
+    vi.advanceTimersByTime(500);
+    expect(letters[1].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('la salida usa una curva de transición propia y más larga, que el JS retira al terminar', () => {
+    const letter = lettersOf(mountName())[0];
+    vi.spyOn(Math, 'random').mockReturnValue(0); // sostenida 650 ms exactos
+    initName();
+
+    vi.advanceTimersByTime(650);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(true); // curva suave activa durante el fundido
+
+    vi.advanceTimersByTime(479);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(false); // transición terminada, marca retirada
+  });
+
+  it('un hover real durante la salida de la entrada cancela la curva suave y retoma la rápida', () => {
+    const letter = lettersOf(mountName())[0];
+    vi.spyOn(Math, 'random').mockReturnValue(0); // sostenida 650 ms
+    initName();
+
+    vi.advanceTimersByTime(650); // empieza a desvanecerse con la curva suave
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(true);
+
+    hoverLetter(letter);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(false);
+    expect(letter.hasAttribute('data-active')).toBe(true);
+
+    leaveLetter(letter);
+    vi.advanceTimersByTime(180);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(false); // el leave normal no la reactiva
+  });
+
+  it('recuperar el foco de la ventana repite la entrada solo si se había perdido antes', () => {
+    const letter = lettersOf(mountName())[3];
+    initName();
+    vi.advanceTimersByTime(1200); // asienta la entrada de carga (máximo sostenido posible)
+
+    window.dispatchEvent(new Event('focus'));
+    expect(letter.hasAttribute('data-active')).toBe(false); // sin pérdida previa de foco, no repite
+
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+    expect(letter.hasAttribute('data-active')).toBe(true);
+
+    vi.advanceTimersByTime(1200);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('sin hover fino o con movimiento reducido, la carga inicial no activa ninguna letra', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
+    const letter = lettersOf(mountName())[0];
+    initName();
+    expect(letter.hasAttribute('data-active')).toBe(false);
+    expect(tilesOf(letter)).toHaveLength(0);
   });
 });

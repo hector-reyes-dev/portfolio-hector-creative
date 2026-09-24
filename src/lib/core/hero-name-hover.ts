@@ -9,20 +9,31 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const LETTER_COUNT = 11;
 /** Delay de restauración al salir: reutiliza el token `release` (180 ms) de motion.css. */
 const RESTORE_DELAY_MS = 180;
+/** Base del tiempo que cada letra sostiene su tile en la entrada antes de empezar a desvanecerse. */
+const ENTRANCE_HOLD_MS = 650;
+/** Margen aleatorio sobre la base: cada letra empieza a desvanecerse en un instante distinto. */
+const ENTRANCE_HOLD_JITTER_MS = 500;
+/** Duración del desvanecido de salida de la entrada, más largo y suave que el fundido de hover. */
+const ENTRANCE_EXIT_MS = 480;
+/** Marca la letra mientras usa la curva de salida suave; el hover normal no la usa. */
+const ENTRANCE_EXIT_ATTR = 'data-entrance-exit';
 /** Las dos variantes de tile de cada letra; el sorteo elige entre ellas. */
 const TILE_VARIANTS = ['0', '1'] as const;
 
-/** Estado por letra: tiles perezosos y temporizador de restauración pendiente. */
+/** Estado por letra: tiles perezosos y temporizadores de restauración/entrada pendientes. */
 interface LetterState {
   /** Par de tiles decorativos, creados recién en la primera activación permitida. */
   tiles: HTMLElement[] | null;
   /** `setTimeout` de restauración de esta letra; se cancela al reentrar o desactivar. */
   restoreTimer: ReturnType<typeof setTimeout> | null;
+  /** `setTimeout` que retira la curva de salida suave al terminar la transición de entrada. */
+  entranceExitTimer: ReturnType<typeof setTimeout> | null;
 }
 
 /** Controller por raíz: posee sus tiles, timers, listeners y media queries. */
 interface NameHoverController {
   root: HTMLElement;
+  playEntrance(): void;
   destroy(): void;
 }
 
@@ -30,6 +41,8 @@ const controllers = new WeakMap<HTMLElement, NameHoverController>();
 const activeControllers = new Set<NameHoverController>();
 /** Cleanup compartido: una segunda llamada a init devuelve esta misma función. */
 let teardownAll: (() => void) | null = null;
+/** El listener de foco de ventana para la entrada se registra una sola vez. */
+let windowFocusBound = false;
 
 /** Limpieza inocua para SSR o entornos sin `matchMedia`. */
 function noopCleanup(): void {}
@@ -37,7 +50,7 @@ function noopCleanup(): void {}
 function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverController {
   const letterStates = new Map<HTMLElement, LetterState>();
   for (const letter of letters) {
-    letterStates.set(letter, { tiles: null, restoreTimer: null });
+    letterStates.set(letter, { tiles: null, restoreTimer: null, entranceExitTimer: null });
   }
 
   const fineHover = window.matchMedia(FINE_HOVER_QUERY);
@@ -49,6 +62,16 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     if (!state?.restoreTimer) return;
     clearTimeout(state.restoreTimer);
     state.restoreTimer = null;
+  };
+
+  /** Cancela el timer que retira la curva de salida suave y la quita ya mismo. */
+  const cancelEntranceExit = (letter: HTMLElement): void => {
+    const state = letterStates.get(letter);
+    if (state?.entranceExitTimer) {
+      clearTimeout(state.entranceExitTimer);
+      state.entranceExitTimer = null;
+    }
+    letter.removeAttribute(ENTRANCE_EXIT_ATTR);
   };
 
   const ensureTiles = (letter: HTMLElement): void => {
@@ -79,6 +102,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   /** Retiro inmediato de una letra: sin esperar los 180 ms ni dejar estado efímero. */
   const resetLetter = (letter: HTMLElement): void => {
     cancelRestore(letter);
+    cancelEntranceExit(letter);
     letter.removeAttribute('data-active');
     letter.removeAttribute('data-active-variant');
     removeTiles(letter);
@@ -88,8 +112,10 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     const letter = event.currentTarget;
     if (!(letter instanceof HTMLElement) || event.pointerType !== 'mouse') return;
     if (!fineHover.matches || reducedMotion.matches) return;
-    // Reentrada: cancela la restauración pendiente sin mostrar el texto original.
+    // Reentrada: cancela la restauración pendiente sin mostrar el texto original. Si la letra
+    // seguía desvaneciéndose de la entrada, el hover manual retoma la curva rápida habitual.
     cancelRestore(letter);
+    cancelEntranceExit(letter);
     ensureTiles(letter);
     // Sorteo independiente por activación: no alterna ni reutiliza un resultado previo.
     letter.setAttribute(
@@ -118,6 +144,39 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     for (const letter of letterStates.keys()) resetLetter(letter);
   };
 
+  /**
+   * Muestra las once letras con su tile a la vez —carga inicial o retorno de foco de
+   * la ventana—. Cada letra sostiene su tile un tiempo propio (base + margen aleatorio)
+   * y luego se desvanece por su cuenta con una curva más larga y suave que el fundido
+   * rápido del hover, así el retorno al texto ocurre letra a letra, no de golpe.
+   */
+  const playEntrance = (): void => {
+    if (destroyed || !fineHover.matches || reducedMotion.matches) return;
+    for (const letter of letterStates.keys()) {
+      cancelRestore(letter);
+      cancelEntranceExit(letter);
+      ensureTiles(letter);
+      letter.setAttribute(
+        'data-active-variant',
+        String(Math.floor(Math.random() * TILE_VARIANTS.length))
+      );
+      letter.setAttribute('data-active', '');
+
+      const state = letterStates.get(letter);
+      if (!state) continue;
+      const holdMs = ENTRANCE_HOLD_MS + Math.random() * ENTRANCE_HOLD_JITTER_MS;
+      state.restoreTimer = setTimeout(() => {
+        state.restoreTimer = null;
+        letter.setAttribute(ENTRANCE_EXIT_ATTR, '');
+        letter.removeAttribute('data-active');
+        state.entranceExitTimer = setTimeout(() => {
+          state.entranceExitTimer = null;
+          letter.removeAttribute(ENTRANCE_EXIT_ATTR);
+        }, ENTRANCE_EXIT_MS);
+      }, holdMs);
+    }
+  };
+
   // `pointerenter` no burbujea: un listener por letra, sin delegación global.
   for (const letter of letterStates.keys()) {
     letter.addEventListener('pointerenter', handleEnter);
@@ -128,6 +187,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   const controller: NameHoverController = {
     root,
+    playEntrance,
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -164,6 +224,7 @@ export function initHeroNameHover(): () => void {
   }
 
   let boundNewRoot = false;
+  const newControllers: NameHoverController[] = [];
   document.querySelectorAll<HTMLElement>('[data-hero-name]').forEach((root) => {
     if (controllers.has(root)) return;
     const letters = root.querySelectorAll<HTMLElement>('[data-hero-name-letter]');
@@ -171,6 +232,7 @@ export function initHeroNameHover(): () => void {
     const controller = createController(root, Array.from(letters));
     controllers.set(root, controller);
     activeControllers.add(controller);
+    newControllers.push(controller);
     boundNewRoot = true;
   });
 
@@ -181,5 +243,25 @@ export function initHeroNameHover(): () => void {
       activeControllers.clear();
     };
   }
+
+  // Primera vista: cada raíz recién vinculada muestra sus tiles de inmediato,
+  // igual que la entrada de imágenes de contenido.
+  for (const controller of newControllers) controller.playEntrance();
+
+  // Un único listener global de foco de ventana, compartido por todas las raíces:
+  // repite la entrada solo al volver tras haber perdido el foco, nunca en el foco inicial.
+  if (!windowFocusBound) {
+    windowFocusBound = true;
+    let hasLeftWindow = false;
+    window.addEventListener('blur', () => {
+      hasLeftWindow = true;
+    });
+    window.addEventListener('focus', () => {
+      if (!hasLeftWindow) return;
+      hasLeftWindow = false;
+      for (const controller of activeControllers) controller.playEntrance();
+    });
+  }
+
   return teardownAll;
 }

@@ -94,6 +94,15 @@
    transparente mientras el tile seleccionado cruza su opacidad (feedback). */
 .hero__name-letter[data-active] { color: transparent; }
 
+/* Salida de la entrada de carga/foco (hero-name-hover.ts): cada letra la marca
+   justo antes de soltar `data-active`, con un fundido más largo y de curva más
+   suave que el feedback rápido del hover manual (arriba). El JS retira la marca
+   al terminar la transición; un hover real durante la salida la cancela y vuelve
+   a la curva rápida de inmediato. */
+.hero__name-letter[data-entrance-exit] {
+  transition: color .48s cubic-bezier(.16, 1, .3, 1);
+}
+
 .hero__name-tile {
   position: absolute;
   inset: 0;
@@ -104,6 +113,9 @@
   transition: opacity .15s var(--ease-out);
   pointer-events: none;
   user-select: none;
+}
+.hero__name-letter[data-entrance-exit] > .hero__name-tile {
+  transition: opacity .48s cubic-bezier(.16, 1, .3, 1);
 }
 .hero__name-letter[data-active][data-active-variant="0"] > .hero__name-tile[data-variant="0"],
 .hero__name-letter[data-active][data-active-variant="1"] > .hero__name-tile[data-variant="1"] {
@@ -180,7 +192,8 @@
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .hero__name-tile { display: none; }
   .hero__name-letter,
-  .hero__name-letter[data-active] {
+  .hero__name-letter[data-active],
+  .hero__name-letter[data-entrance-exit] {
     color: inherit;
     transition: none;
   }
