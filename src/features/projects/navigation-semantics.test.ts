@@ -59,9 +59,9 @@
 // And Casos documentados no muestra un título visible pero conserva su encabezado accesible
 //
 // Scenario: conserva los experimentos como showcase con h3 accesible
-// Given Cosas pequeñas hechas bien dentro de Mi trabajo
+// Given la subsección Experimentos dentro de Mi trabajo
 // When el visitante consulta las demostraciones
-// Then conserva un h3 accesible en su subsección
+// Then conserva un h3 accesible y visible en su subsección
 // And no aparecen contenedores visibles de título o descripción ni un bloque introductorio visible
 // And las demostraciones y sus controles accesibles siguen disponibles
 //
@@ -822,15 +822,16 @@ describe('Navegación y semántica de la landing', () => {
 
   // Scenario: conserva los experimentos como showcase con h3 accesible
   it('conserva los experimentos como showcase con h3 accesible', () => {
-    // Given Cosas pequeñas hechas bien dentro de Mi trabajo
+    // Given la subsección Experimentos dentro de Mi trabajo
     const experimentos = regionOf(page, 'experimentos');
 
     // When el visitante consulta las demostraciones
-    // Then conserva un h3 accesible en su subsección
+    // Then conserva un h3 accesible y visible en su subsección
     const heading = outlineOf(experimentos).filter((entry) => entry.level === 3);
     expect(heading).toHaveLength(1);
-    expect(heading[0]).toMatchObject({ text: 'Cosas pequeñas hechas bien' });
-    expect(heading[0].classes).toContain('sr-only');
+    expect(heading[0]).toMatchObject({ text: 'Experimentos' });
+    expect(heading[0].classes).toContain('subsection-title');
+    expect(heading[0].classes).not.toContain('sr-only');
     expect(experimentos).toContain('aria-labelledby="experimentos-titulo"');
 
     // And no aparecen contenedores visibles de título o descripción ni un bloque introductorio visible

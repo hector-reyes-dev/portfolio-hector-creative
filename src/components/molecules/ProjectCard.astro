@@ -10,21 +10,36 @@ const { project, class: extraClass } = Astro.props;
 const className = `card${extraClass ? ` ${extraClass}` : ''}`;
 const href = project.documented ? `#/caso/${project.slug}` : project.url;
 const mediaClass = `card__media card__media--${project.slug}`;
+
+/*
+ * Las tarjetas no pintan descripción: el título es toda la pieza y las descripciones siguen
+ * vivas en el detalle del caso (showcase y ventana). Sin destino (sin caso documentado y sin
+ * url) la tarjeta es un hueco de demostración: pieza inerte de la grilla, sin enlace, cuyo
+ * título la identifica como contenido ficticio.
+ */
 ---
 
-<a
-  class={className}
-  data-reveal
-  href={href}
-  target={project.documented ? undefined : '_blank'}
-  rel={project.documented ? undefined : 'noopener'}
->
+{href ? (
+  <a
+    class={className}
+    data-reveal
+    href={href}
+    target={project.documented ? undefined : '_blank'}
+    rel={project.documented ? undefined : 'noopener'}
+  >
     <div class={mediaClass} role="img" aria-label={project.full}></div>
     <div class="card__body">
       <h4 class="card__title">
         {project.full}
         {!project.documented && <span class="sr-only">(se abre en otra pestaña)</span>}
       </h4>
-      <p class="card__desc">{project.desc}</p>
     </div>
-</a>
+  </a>
+) : (
+  <article class={className} data-reveal>
+    <div class={mediaClass} role="img" aria-label={project.full}></div>
+    <div class="card__body">
+      <h4 class="card__title">{project.full}</h4>
+    </div>
+  </article>
+)}

@@ -32,7 +32,6 @@
 .project-showcase__copy {
   display: grid;
   gap: 8px;
-  padding-inline: clamp(4px, 1.5vw, 12px);
 }
 
 /*

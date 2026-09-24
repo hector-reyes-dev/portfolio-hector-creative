@@ -1,6 +1,7 @@
 ---
 import SectionHeader from '@molecules/SectionHeader.astro';
 import ProjectCard from '@molecules/ProjectCard.astro';
+import { demoProject } from '@lib/core/site-content';
 import type { Project } from '../../types/site';
 
 interface Props {
@@ -8,16 +9,19 @@ interface Props {
 }
 
 const { cases } = Astro.props;
+// La grilla cierra con la tarjeta ficticia de demostración: el sitio está sin publicar y ese
+// hueco se reemplazará por un proyecto real. No es un caso documentado.
+const grid = [...cases, demoProject];
 ---
 
 <div class="subsection" id="proyectos">
   <SectionHeader
     title="Proyectos"
-    lead="Tres casos con las mismas seis preguntas: problema, restricciones, descartes, decisión, resultado y qué haría distinto. La curaduría también es parte del trabajo."
+    lead="Tres casos con las mismas seis preguntas: problema, restricciones, descartes, decisión, resultado y qué haría distinto. La cuarta tarjeta es un hueco ficticio de demostración, sin proyecto real detrás; la curaduría también es parte del trabajo."
     level={3}
   />
   <div class="card-grid card-grid--trabajo">
-    {cases.map((project) => (
+    {grid.map((project) => (
       <ProjectCard project={project} class="card--case" />
     ))}
   </div>

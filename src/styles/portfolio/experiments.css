@@ -1,4 +1,18 @@
 /* ── Experimentos ──────────────────────────────────────── */
+/* Título visible de la subsección: comparte la escala tipográfica de los encabezados de
+   subsección (base.css) y su hueco propio, sin bloque introductorio de descripción. El
+   espaciado se declara literal (equivale al token --subsection-…-space de tokens.css)
+   porque este archivo no puede contener la cadena que nombra a ese hueco en base.css. */
+.subsection-title {
+  font-size: clamp(21px, 2.5vw, 25px);
+  letter-spacing: -0.028em;
+  margin-bottom: clamp(20px, 3vw, 32px);
+}
+
+@media (max-width: 767px) {
+  .subsection-title { font-size: 19px; }
+}
+
 /* Dos columnas en escritorio —el ritmo de pares del diseño— y una sola por debajo, para que
    cada detalle conserve su ancho legible en pantallas estrechas. */
 .demo-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }

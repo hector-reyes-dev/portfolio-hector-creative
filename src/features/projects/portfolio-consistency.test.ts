@@ -19,7 +19,7 @@
 // Then hay un único H1 principal
 // And las secciones principales usan H2 y sus subsecciones usan H3
 // And los títulos de proyectos en el showcase y la grilla usan H4
-// And Cosas pequeñas hechas bien conserva un encabezado H3 accesible aunque no sea visible
+// And Experimentos conserva un encabezado H3 accesible y visible
 //
 // Scenario: homogeneiza los tamaños de encabezados del mismo nivel editorial
 // Given las secciones y subsecciones del portafolio
@@ -49,11 +49,11 @@
 // And permanecen en una grilla independiente del showcase
 //
 // Scenario: presenta los experimentos como detalles sin un bloque introductorio visible
-// Given la subsección Cosas pequeñas hechas bien dentro de Mi trabajo
+// Given la subsección Experimentos dentro de Mi trabajo
 // When el visitante llega a sus demostraciones
 // Then no ve un bloque introductorio de título y descripción de la subsección
 // And las demostraciones y sus controles siguen visibles y disponibles
-// And la subsección conserva su nombre accesible
+// And la subsección conserva su nombre accesible en un H3 visible
 //
 // Scenario: presenta los títulos de proyectos en serif cursiva como los de Mis notas
 // Given los proyectos del showcase y de la grilla y las notas de ingeniería
@@ -61,7 +61,7 @@
 // Then los títulos de proyectos comparten el estilo serif cursiva de los títulos de Mis notas
 //
 // Scenario: distribuye el showcase de experimentos en dos columnas en escritorio
-// Given las demostraciones de Cosas pequeñas hechas bien dentro de Mi trabajo
+// Given las demostraciones de Experimentos dentro de Mi trabajo
 // When el visitante visualiza el portafolio en escritorio
 // Then los detalles pequeños se presentan en una grilla de dos columnas
 //
@@ -133,7 +133,7 @@ describe('Presentación final de los títulos, rejillas y anchura de Mi trabajo'
 
   // Scenario: distribuye el showcase de experimentos en dos columnas en escritorio
   it('distribuye el showcase de experimentos en dos columnas en escritorio', () => {
-    // Given las demostraciones de Cosas pequeñas hechas bien dentro de Mi trabajo
+    // Given las demostraciones de Experimentos dentro de Mi trabajo
     const experimentos = regionOf(page, 'experimentos');
     const desktopColumns = mediaDeclarations(EXPERIMENTS_CSS, '.demo-grid', '@media (min-width: 768px)');
 
@@ -429,7 +429,7 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
       'Testimonios',
       'Casos documentados',
       'Proyectos',
-      'Cosas pequeñas hechas bien'
+      'Experimentos'
     ]) {
       expect(h3).toContain(title);
     }
@@ -449,12 +449,13 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
       pieces.forEach((piece) => expect(piece.level).toBe(4));
     }
 
-    // And Cosas pequeñas hechas bien conserva un encabezado H3 accesible aunque no sea visible
+    // And Experimentos conserva un encabezado H3 accesible y visible justo antes de la grilla
     const experimentos = regionOf(page, 'experimentos');
     expect(experimentos).toContain('aria-labelledby="experimentos-titulo"');
     const responsible = /<h3[^>]*id="experimentos-titulo"[^>]*>([^<]*)<\/h3>/.exec(experimentos);
-    expect(responsible?.[1].trim()).toBe('Cosas pequeñas hechas bien');
-    expect(responsible?.[0]).toContain('sr-only');
+    expect(responsible?.[1].trim()).toBe('Experimentos');
+    expect(responsible?.[0]).not.toContain('sr-only');
+    expect(experimentos).toMatch(/<\/h3><div class="demo-grid"/);
   });
 
   // Scenario: homogeneiza los tamaños de encabezados del mismo nivel editorial
@@ -590,9 +591,10 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
     expect(experimentos).toContain('role="switch"');
     expect(experimentos).toContain('data-spot');
 
-    // And la subsección conserva su nombre accesible
+    // And la subsección conserva su nombre accesible en un H3 visible
     const responsible = /<h3[^>]*id="experimentos-titulo"[^>]*>([^<]*)<\/h3>/.exec(experimentos);
-    expect(responsible?.[1].trim()).toBe('Cosas pequeñas hechas bien');
+    expect(responsible?.[1].trim()).toBe('Experimentos');
+    expect(responsible?.[0]).not.toContain('sr-only');
     expect(experimentos).toContain('aria-labelledby="experimentos-titulo"');
   });
 });

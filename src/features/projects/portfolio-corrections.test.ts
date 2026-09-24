@@ -14,9 +14,9 @@
 //
 // Scenario: elimina los contenedores visibles de títulos y descripciones de experimentos conservando un h3 directo
 // Given la subsección Experimentos con sus demostraciones
-// When el visitante consulta Cosas pequeñas hechas bien
+// When el visitante consulta Experimentos
 // Then no ve los contenedores de título y descripción de las demostraciones ni un bloque introductorio visible
-// And la subsección conserva un h3 semántico directo y accesible llamado Cosas pequeñas hechas bien
+// And la subsección conserva un h3 semántico directo, accesible y visible llamado Experimentos
 // And no se reintroduce un SectionHeader ni un contenedor lead
 // And las demostraciones y sus controles accesibles permanecen disponibles
 // And el showcase de detalles conserva dos columnas en escritorio y se adapta al móvil sin desbordar
@@ -37,7 +37,8 @@
 // navbar, espaciado homogéneo, orden de secciones, serif cursiva y accesibilidad.
 // Suposición mínima: los contenedores restantes de experimentos incluyen la información
 // visible de título/descripción de DemoFrame; no se eliminan las etiquetas de sus controles.
-// El h3 directo de Experimentos puede seguir siendo sr-only, como en el contrato previo.
+// El h3 directo de Experimentos pasa a ser visible con el título «Experimentos», como pide la
+// iteración actual: comparte la escala de los encabezados de subsección sin bloque introductorio.
 // TDD resolverá la comprobación observable y activará estos escenarios sin helpers aquí.
 //
 // Conflictos para TDD (tests activos preservados intactos):
@@ -58,7 +59,7 @@
 //   desbordamiento horizontal —ancho completo, sin anchos fijos en el marco— se conserva.
 // - Experimentos pierde el bloque visible de título y descripción de cada DemoFrame
 //   (`.demo__info`, `.demo__label`, `.demo__caption`): ni el marcado ni el CSS los pintan. La
-//   subsección conserva su H3 directo `#experimentos-titulo` (sr-only, sin SectionHeader ni lead)
+//   subsección conserva su H3 directo `#experimentos-titulo` (visible, sin SectionHeader ni lead)
 //   y su grilla de dos columnas; los controles y los textos que los acompañan siguen disponibles
 //   para el lector de pantalla.
 // - Casos documentados conserva su H3 en el HTML y en el esquema accesible, pero deja de
@@ -272,7 +273,7 @@ describe('Correcciones visuales de Mi trabajo', () => {
       (section) =>
         expect(pageHeadings.filter((heading) => heading.level === 2).map((heading) => heading.text)).toContain(section)
     );
-    ['Experiencia', 'Cómo puedo ayudarte', 'Testimonios', 'Proyectos', 'Cosas pequeñas hechas bien'].forEach(
+    ['Experiencia', 'Cómo puedo ayudarte', 'Testimonios', 'Proyectos', 'Experimentos'].forEach(
       (subsection) =>
         expect(pageHeadings.filter((heading) => heading.level === 3).map((heading) => heading.text)).toContain(subsection)
     );
@@ -341,9 +342,9 @@ describe('Correcciones visuales de Mi trabajo', () => {
     expect(experimentos).not.toContain('class="lead"');
     expect(EXPERIMENTS_CSS).not.toContain('section-head');
 
-    // And la subsección conserva un h3 semántico directo y accesible llamado Cosas pequeñas hechas bien
+    // And la subsección conserva un h3 semántico directo, accesible y visible llamado Experimentos
     expect(experimentos).toMatch(
-      /<div class="subsection" id="experimentos"[^>]*><h3[^>]*id="experimentos-titulo"[^>]*>Cosas pequeñas hechas bien<\/h3>/
+      /<div class="subsection" id="experimentos"[^>]*><h3[^>]*id="experimentos-titulo"[^>]*>Experimentos<\/h3>/
     );
     expect(experimentos).toContain('aria-labelledby="experimentos-titulo"');
 
@@ -351,7 +352,7 @@ describe('Correcciones visuales de Mi trabajo', () => {
     // es el suyo, y su contenido son las demostraciones.
     const headings = headingsIn(experimentos);
     expect(headings.filter((heading) => heading.level === 3).map((heading) => heading.text)).toEqual([
-      'Cosas pequeñas hechas bien'
+      'Experimentos'
     ]);
 
     // And las demostraciones y sus controles accesibles permanecen disponibles

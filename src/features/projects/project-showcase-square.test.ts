@@ -615,6 +615,9 @@ describe('Selectores cuadrados y continuidad del showcase', () => {
     // nunca lo recorta ni lo solapa.
     expect(allDeclarationsFor(css, '.project-showcase__region')['min-height']).toBeUndefined();
     expect(allDeclarationsFor(css, '.project-showcase__copy')['min-height']).toBeUndefined();
+    // El bloque de texto no lleva relleno en línea: comparte los bordes del panel y su contenido
+    // respira sólo con el `gap` del bloque, en la regla base y en cualquier breakpoint.
+    expect(allDeclarationsFor(css, '.project-showcase__copy')['padding-inline']).toBeUndefined();
     // La proporción del marco es la vigente (4:3, ancho:alto) y se declara una sola vez en la regla
     // base: ningún breakpoint la cambia, así que la estabilidad vale en cualquier ancho.
     expect(normalize(baseDeclarationsFor(css, '.project-showcase__media')['aspect-ratio'])).toBe('4/3');
