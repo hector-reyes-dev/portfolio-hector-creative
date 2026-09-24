@@ -1,0 +1,59 @@
+/* ── Cursor personalizado (work unit 3) ──────────────────────
+   Círculo de acento primario para dispositivos con hover fino. La clase
+   `.has-custom-cursor` la añade `features/custom-cursor/init.ts` sólo cuando
+   el entorno la soporta: sin ella no hay `cursor: none` y el cursor nativo
+   queda intacto en táctil, movimiento reducido o entornos sin matchMedia.
+
+   El punto flota con `position: fixed` anclado al origen del viewport (top/left
+   en 0) + transform y `pointer-events: none`: nunca ocupa layout, nunca
+   intercepta hover ni clics, y es invisible para
+   el árbol accesible (aria-hidden). La transición del contenedor es la
+   aparición al primer movimiento; la del punto es el estado hover
+   (30 % de opacidad, 120 % de tamaño), sólo opacidad y transformación. */
+
+.custom-cursor {
+  position: fixed;
+  /* Anclado al origen del viewport: fixed sin top/left usaría su origen en
+     flujo estático y desplazaría el punto; con top/left en 0,
+     translate3d(clientX, clientY) coincide con la posición real del puntero. */
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 160ms var(--ease-out);
+  will-change: transform;
+}
+
+.custom-cursor.is-hidden {
+  opacity: 0;
+}
+
+.custom-cursor__dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  /* Centra el punto sobre la coordenada seguida por el controlador. */
+  margin: -6px 0 0 -6px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.custom-cursor.is-hovering .custom-cursor__dot {
+  opacity: .3;
+  transform: scale(1.2);
+}
+
+/* El cursor nativo sólo se esconde bajo la clase de habilitación. */
+.has-custom-cursor,
+.has-custom-cursor * { cursor: none; }
+
+/* Red de seguridad para un cambio de preferencia en caliente: el punto sigue
+   funcional pero sin transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  .custom-cursor,
+  .custom-cursor__dot { transition: none; }
+}

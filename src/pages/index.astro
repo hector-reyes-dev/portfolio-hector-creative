@@ -16,6 +16,8 @@ import PortfolioTemplate from '../components/templates/PortfolioTemplate.astro';
   <script>
     import { initDock } from '@features/dock/init';
     import { initReveals } from '@features/reveal/init';
+    import { initImageEntrance } from '@features/image-entrance/init';
+    import { initCustomCursor } from '@features/custom-cursor/init';
     import { initCaseWindow } from '@features/case-window/init';
     import { initMagneticHover } from '@features/magnetic-hover/init';
     import { initSpotlight } from '@features/spotlight/init';
@@ -28,6 +30,7 @@ import PortfolioTemplate from '../components/templates/PortfolioTemplate.astro';
     initThemeSwitcher();
     initDock();
     initReveals();
+    initImageEntrance();
     initCaseWindow();
     initMagneticHover();
     initSpotlight();
@@ -35,5 +38,6 @@ import PortfolioTemplate from '../components/templates/PortfolioTemplate.astro';
     initButtonPress();
     initProjectShowcase();
     initBlog();
+    initCustomCursor();
   </script>
 </BaseLayout>

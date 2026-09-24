@@ -1,0 +1,25 @@
+/* ── Entrada de imágenes (work unit 3) ───────────────────────
+   Las imágenes de contenido entran de izquierda a derecha al cargar y en cada
+   retorno de foco de la ventana. Sólo opacidad y transformación: nada de
+   layout. La animación usa fill-mode `backwards` para sostener la pose de
+   entrada durante el stagger sin retener la pose final: al terminar, cada
+   imagen vuelve a su presentación normal exacta, y el intercambio de
+   proyectos del showcase sigue gobernando sus propias transiciones. El
+   retardo lo asigna `features/image-entrance/init.ts` en orden de documento,
+   tope incluido, vía `--image-entrance-index`. */
+
+@keyframes image-entrance-in {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+.image-entrance--run {
+  animation: image-entrance-in 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--image-entrance-index, 0) * 90ms);
+}
+
+/* Red de seguridad: con movimiento reducido la entrada no anima, aunque el
+   controlador JS ya no debería activarse en ese caso. */
+@media (prefers-reduced-motion: reduce) {
+  .image-entrance--run { animation: none; }
+}
