@@ -281,10 +281,11 @@ describe('El contrato CSS del cursor', () => {
     expect(rules.match(/cursor: none/g)).toHaveLength(1);
   });
 
-  it('pinta el acento primario y el estado hover al 30 % y 120 %', () => {
+  it('usa el contraste del tema y amplía el punto sin perder opacidad al hover', () => {
     expect(css).toContain('background: var(--accent)');
-    expect(css).toContain('opacity: .3');
-    expect(css).toContain('transform: scale(1.2)');
+    expect(css).toContain('background: rgb(var(--app-accent-contrast))');
+    expect(css).toContain('opacity: 1');
+    expect(css).toContain('transform: scale(1.6)');
   });
 
   it('transiciona sólo opacidad y transformación', () => {

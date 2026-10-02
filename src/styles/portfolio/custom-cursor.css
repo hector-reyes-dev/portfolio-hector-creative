@@ -8,8 +8,8 @@
    en 0) + transform y `pointer-events: none`: nunca ocupa layout, nunca
    intercepta hover ni clics, y es invisible para
    el árbol accesible (aria-hidden). La transición del contenedor es la
-   aparición al primer movimiento; la del punto es el estado hover
-   (30 % de opacidad, 120 % de tamaño), sólo opacidad y transformación. */
+   aparición al primer movimiento; al hover el punto crece y usa el color
+   contrastante del tema, sólo cambiando color, opacidad y transformación. */
 
 .custom-cursor {
   position: fixed;
@@ -43,8 +43,9 @@
 }
 
 .custom-cursor.is-hovering .custom-cursor__dot {
-  opacity: .3;
-  transform: scale(1.2);
+  background: rgb(var(--app-accent-contrast));
+  opacity: 1;
+  transform: scale(1.6);
 }
 
 /* El cursor nativo sólo se esconde bajo la clase de habilitación. */
