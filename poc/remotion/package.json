@@ -13,7 +13,10 @@
     "typecheck": "tsc --noEmit",
     "render:cli": "remotion render src/index.ts TitleCard",
     "still": "remotion still src/index.ts TitleCard",
-    "render:script": "node scripts/render.ts"
+    "render:script": "node scripts/render.ts",
+    "render:promo": "node scripts/render.ts --composition=PortfolioPromo props/portfolio-promo-light.json out/portfolio-promo-light.mp4",
+    "render:promo:dark": "node scripts/render.ts --composition=PortfolioPromo props/portfolio-promo-dark.json out/portfolio-promo-dark.mp4",
+    "still:promo": "remotion still src/index.ts PortfolioPromo --props=props/portfolio-promo-light.json"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.548",
