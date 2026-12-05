@@ -1,0 +1,8 @@
+{
+  "title": "Render A",
+  "subtitle": "Tres segundos, fondo oscuro",
+  "backgroundColor": "#0f172a",
+  "textColor": "#f8fafc",
+  "accentColor": "#38bdf8",
+  "durationInSeconds": 3
+}
