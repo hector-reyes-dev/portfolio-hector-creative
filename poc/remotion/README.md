@@ -13,6 +13,9 @@ Versiones instaladas (fijas, sin `^`): `remotion`, `@remotion/*` 4.0.548 · `rea
 | `src/Root.tsx`, `src/index.ts` | Registro de la composición `TitleCard` (con `schema` y `defaultProps`). |
 | `scripts/render.ts` | Render programático: `bundle` → `selectComposition` → `renderMedia`. Lee un JSON, lo valida con el schema y escribe un `.mp4`. |
 | `props/a.json`, `props/b.json` | Dos juegos de props distintos (3 s fondo oscuro / 6 s fondo claro). |
+| `src/portfolio-promo/` | Composición `PortfolioPromo` (pieza promocional de 18 s con el diseño del sitio): `schema.ts`, `tokens.ts`, `fonts.ts`, `PortfolioPromo.tsx`, `Dock.tsx`, `scene.tsx`, `motion.ts`, `ui.tsx`, `icons.tsx`, `ProjectThumbs.tsx` y `scenes/` (5 escenas). |
+| `props/portfolio-promo-light.json`, `props/portfolio-promo-dark.json` | Presets de `PortfolioPromo` con copy real en español (tema claro y oscuro). |
+| `remotion.config.ts` | `Config.setPublicDir('../../public')`: el CLI usa el `public/` del sitio, sin duplicar archivos. |
 
 ## Supuestos (nadie definió estos valores)
 
@@ -20,6 +23,16 @@ Versiones instaladas (fijas, sin `^`): `remotion`, `@remotion/*` 4.0.548 · `rea
 - Duración por defecto **5 s**, configurable con la prop `durationInSeconds` (el schema acepta 1 a 60).
 - Codec `h264`, contenedor `.mp4` (valores por defecto de Remotion).
 - La POC vive en `poc/remotion/` (supuesto del issue).
+
+Supuestos de `PortfolioPromo` (el brief no los fijó o los fijó solo en parte):
+
+- **1920×1080, 30 fps, 18 s por defecto** (`durationInSeconds` de 10 a 30). Al cambiar la duración se reescalan las ventanas de las 5 escenas y su coreografía interna (factor `durationInSeconds / 18`).
+- **Escala visual ×1.75** (`U` en `tokens.ts`): los tokens de `DESIGN.md` están en px de CSS para un viewport web; se multiplican por 1.75 para 1080p. No se inventaron radios, colores ni curvas.
+- **Peso 600:** el sitio solo incluye Regular, Medium, Bold y ExtraBold de Eudoxus Sans (no hay 600). Se cargan 400, 500, 700 y 800 y el navegador resuelve 600 a 700, igual que en el sitio.
+- **Serif:** `"Iowan Old Style", Georgia, serif` es una fuente del sistema. En macOS se renderiza Iowan Old Style; en Linux caería a Georgia o a la serif por defecto. No está empaquetada.
+- **Miniaturas de proyecto:** las imágenes `/assets/projects/*.webp` no existen en `main`; se dibujaron miniaturas geométricas sobre los degradados reales de `cards.css`. Los números de las tarjetas son 01, 02 y 03 (no los del sitio: 01, 04 y 07).
+- **Microcopy mío, no del sitio:** "Trabaja conmigo" (rótulo de la ventana; es la etiqueta del dock del sitio), "Experiencia", "Activo/Desactivado", el botón "Así se siente" y los textos secundarios de la escena 4 ("Me importan el detalle y el rendimiento." y "No solo al mirarla." salen de la bio del sitio, recortados). El botón de cierre apunta a `hectorcreative.dev` solo como texto.
+- **Botón 3D:** el borde sólido del botón primario es de 3 px × 1.75 (5.25 px), en `#00535b` (claro) y `#0891b2` (oscuro) según `light.css`/`dark.css`.
 
 ## Requisitos
 
@@ -64,6 +77,31 @@ ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,w
 
 `out/` está en `.gitignore`; ningún video se versiona.
 
+### PortfolioPromo (pieza promocional)
+
+```bash
+pnpm render:promo            # out/portfolio-promo-light.mp4 (tema claro)
+pnpm render:promo:dark       # out/portfolio-promo-dark.mp4 (tema oscuro)
+pnpm still:promo out/promo-f285.png --frame=285      # frame de muestra con el preset claro
+pnpm exec remotion still src/index.ts PortfolioPromo out/promo-dark-f500.png --props=props/portfolio-promo-dark.json --frame=500
+
+# Equivalente largo del script programático (valida el JSON con el schema de la composición):
+pnpm render:script --composition=PortfolioPromo props/portfolio-promo-light.json out/mi-video.mp4
+pnpm render:script props/a.json out/script-a.mp4      # sin --composition sigue siendo TitleCard
+```
+
+`scripts/render.ts` acepta `--composition=TitleCard|PortfolioPromo` (por defecto `TitleCard`), valida el JSON con el schema zod de esa composición y pasa `publicDir: ../../public` a `bundle()`. `staticFile()` consume directamente `fonts/EudoxusSans-*.woff2`, `assets/branding/hector-reyes.png` y `assets/footer_image_{light,dark}.png` del sitio; no se copió ningún archivo.
+
+Las 5 escenas (tiempos de la pieza de 18 s) y el dock de vidrio, cuyo estado activo sigue la escena:
+
+| Escena | Ventana | Dock |
+| --- | --- | --- |
+| Apertura e identidad: retrato, fichas que se resuelven en "Héctor Reyes", rol y firma serif | 0 a 4 s | Acerca de mí |
+| Propuesta de valor: ventana de vidrio, 3 servicios y experiencia (Chedraui, Kavak) | 3.7 a 7.5 s | Servicios |
+| Proyectos documentados: 3 tarjetas con degradados de marca y chips del método | 7.2 a 11.8 s | Proyectos |
+| Detalle táctil: switch que pasa a teal y botón 3D con cursor | 11.5 a 14.5 s | Detalle |
+| Cierre: arte de montañas, lockup y botón `hectorcreative.dev` | 14.2 a 18 s | Contacto |
+
 ## Mediciones reales
 
 Equipo: Apple M4 Pro (arm64), macOS, Node 22.23.1, pnpm 10.28.0, ffmpeg 9.0.2. Concurrencia que eligió Remotion: 6x. Tiempos con `/usr/bin/time -p` (pared, incluye arranque de pnpm, bundle y codificación). Una o dos muestras por caso, con caché caliente: son orientativos, no un benchmark.
@@ -75,6 +113,16 @@ Equipo: Apple M4 Pro (arm64), macOS, Node 22.23.1, pnpm 10.28.0, ffmpeg 9.0.2. C
 | `cli-default.mp4` | `defaultProps` | 150 | 3.34 s | 59 350 B | h264, yuv420p, 1280×720, 30 fps, 5.000000 s |
 | `script-a.mp4` | `props/a.json` | 90 | 2.80 s y 3.34 s | 49 962 B | igual que `cli-a` |
 | `script-b.mp4` | `props/b.json` | 180 | 3.39 s | 59 080 B | igual que `cli-b` |
+
+`PortfolioPromo` (1920×1080, 30 fps, 540 frames, fuentes woff2 y PNG reales; render con `pnpm render:promo*`, tiempos con `/usr/bin/time -p`, una muestra cada uno, caché caliente):
+
+| Render | Props | Tiempo | Tamaño | ffprobe |
+| --- | --- | --- | --- | --- |
+| `portfolio-promo-light.mp4` | `portfolio-promo-light.json` | 15.83 s | 2 553 347 B | h264, yuv420p, 1920×1080, 30 fps, 540 frames, 18.000000 s |
+| `portfolio-promo-dark.mp4` | `portfolio-promo-dark.json` | 15.92 s | 2 631 995 B | h264, yuv420p, 1920×1080, 30 fps, 540 frames, 18.000000 s |
+| variante 10 s (claro) | `durationInSeconds: 10` | 10.10 s | 1 823 583 B | 1920×1080, 300 frames, 10.000000 s |
+
+Los assets que consume el render son 4 woff2 (~168 KB), el retrato PNG (473 KB) y el arte de montañas PNG (1.9 MB por tema). La regresión de `TitleCard` se comprobó: `pnpm render:script props/a.json out/script-a.mp4` da el mismo tamaño (49 962 B) y el mismo md5 del frame 60 (`5099929e…`) que antes de esta ampliación.
 
 Costos de instalación y primer uso:
 
@@ -129,6 +177,16 @@ Más detalle en el [License FAQ](https://www.remotion.dev/docs/license/faq) y en
 - **Escala:** los tiempos son de una composición trivial a 720p. Composiciones más pesadas, 1080p o más duración escalarán distinto; no medido.
 - **Props sin acotar desde el CLI** (ver fricciones): un agente con el CLI puede pedir videos enormes sin querer.
 - **Dependencias grandes y cambiantes** (TypeScript 7, React 19, Node con type stripping): el script requiere Node ≥ 22.18.
+
+### Actualización tras `PortfolioPromo`
+
+- **Un video "real" con el diseño del sitio es viable por props.** Los tokens de `DESIGN.md` se trasladaron a `tokens.ts` y el JSON solo cambia texto, tema, proyectos y duración. Cambiar `theme` de `light` a `dark` cambia paleta, glass, sombras y el arte de montañas sin tocar la composición. El render de 18 s a 1080p tardó ~16 s de pared en esta máquina, con ~2.6 MB por video.
+- **Reutilizar `public/` sin duplicar funciona** con `Config.setPublicDir('../../public')` (CLI y Studio) y `publicDir` en `bundle()` (script). Costo: `bundle()` copia el `public/` completo del sitio en cada ejecución; si ese directorio crece, el bundle crece.
+- **Fuentes:** `FontFace` + `delayRender`/`continueRender` garantiza que el render espera a Eudoxus Sans; en las capturas y en frames extraídos del `.mp4` aparece la tipografía real, no el fallback. La serif depende del sistema (ver supuestos), así que el mismo JSON puede dar resultados distintos en macOS y Linux. Es el riesgo de reproducibilidad más concreto que apareció.
+- **La coreografía es código, no datos.** Un agente puede cambiar textos y duración, pero cambiar el orden o el diseño de las escenas exige editar componentes. El schema acota longitudes de listas (3 servicios, 2 experiencias, 3 proyectos) porque el layout está dimensionado para eso; textos mucho más largos que los de los presets pueden desbordar. No hay una validación de desborde: solo la revisión visual de stills.
+- **Verificación visual obligatoria.** Un agente no ve el video; las comprobaciones mecánicas (`ffprobe`, tamaño, duración) no detectan un texto cortado o un contraste pobre. Los stills de `remotion still` en frames clave fueron lo que permitió detectar y corregir problemas de layout de la escena 4.
+- **Duración dinámica con costo de diseño:** `durationInSeconds` reescala ventanas y coreografía (probado con 10 s), pero con 30 s las escenas quedan más largas y las animaciones se ven más lentas, no con más contenido; el rango 10 a 30 se eligió sin validar la estética en los extremos más allá de la variante de 10 s.
+- **Sigue sin cubrirse:** Linux/CI, Lambda, audio, imágenes de proyecto reales (`.webp`, ausentes en `main`), y la validación legal de licencia para el uso previsto.
 
 ### Siguiente paso sugerido
 
