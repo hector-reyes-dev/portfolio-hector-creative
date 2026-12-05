@@ -34,3 +34,8 @@ coverage/
 .stryker-tmp/
 # Local Pi runtime state
 .atl/
+
+# POC Remotion: salida de video y evidencia local
+.artifacts/
+poc/remotion/out/
+poc/remotion/node_modules/
