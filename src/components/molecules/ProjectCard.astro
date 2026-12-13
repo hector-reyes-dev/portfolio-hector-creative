@@ -9,6 +9,7 @@ interface Props {
 const { project, class: extraClass } = Astro.props;
 const className = `card${extraClass ? ` ${extraClass}` : ''}`;
 const href = project.documented ? `#/caso/${project.slug}` : project.url;
+const titleId = `card-title-${project.slug}`;
 const mediaClass = `card__media card__media--${project.slug}`;
 
 /*
@@ -23,12 +24,13 @@ const mediaClass = `card__media card__media--${project.slug}`;
     class={className}
     data-reveal
     href={href}
+    aria-labelledby={titleId}
     target={project.documented ? undefined : '_blank'}
     rel={project.documented ? undefined : 'noopener'}
   >
     <div class={mediaClass} role="img" aria-label={project.full}></div>
     <div class="card__body">
-      <h4 class="card__title">
+      <h4 class="card__title" id={titleId}>
         {project.full}
         {!project.documented && <span class="sr-only">(se abre en otra pestaña)</span>}
       </h4>

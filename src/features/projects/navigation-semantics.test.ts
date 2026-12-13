@@ -724,7 +724,7 @@ describe('Navegación y semántica de la landing', () => {
     // así que la superficie ancha —y no la columna de lectura— es la que puede repartirlas.
     const qaGrid = normalize(baseDeclarations(DOCK_WINDOW_CSS, '.qa-grid')['grid-template-columns']);
     expect(qaGrid).toContain('auto-fit');
-    expect(qaGrid).toContain('minmax(260px,1fr)');
+    expect(qaGrid).toContain('minmax(min(260px,100%),1fr)');
     expect(minBound(baseDeclarations(BASE_CSS, '.container--wide')['width'])).toBeGreaterThan(260 * 2);
   });
 

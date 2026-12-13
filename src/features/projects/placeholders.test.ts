@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import CaseWindow from '../../components/organisms/CaseWindow.astro';
 import ProjectsSection from '../../components/organisms/ProjectsSection.astro';
 import ReasonsSection from '../../components/organisms/ReasonsSection.astro';
+import ProjectCard from '../../components/molecules/ProjectCard.astro';
 import HomePage from '../../pages/index.astro';
 import { documentedProjects, siteContent } from '../../lib/core/site-content';
 import type { CaseStudy, Project } from '../../types/site';
@@ -140,5 +141,49 @@ describe('CaseWindow', () => {
     expect(html).toContain('class="qa-grid"');
     expect(html).not.toContain('qa-grid--single');
     expect((html.match(/class="qa"/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('CaseWindow en móvil', () => {
+  const css = readFileSync(new URL('../../styles/portfolio/dock-window.css', import.meta.url), 'utf8');
+  const rule = (selector: string): string => {
+    const match = css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`));
+    if (!match) throw new Error(`Sin regla ${selector}`);
+    return match[1];
+  };
+
+  it('la figura no impone mínimos que la ensanchen más allá de la columna', () => {
+    const image = rule('.case__image');
+    expect(image).toContain('aspect-ratio: 1024 / 494');
+    expect(css).not.toMatch(/\.case__image[^{]*\{[^}]*min-(width|height)/);
+  });
+
+  it('las rejillas del caso pueden encoger y las respuestas se adaptan a la columna', () => {
+    expect(rule('.case')).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(rule('.case__head')).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(rule('.qa-grid')).toContain('minmax(min(260px, 100%), 1fr)');
+  });
+});
+
+describe('ProjectCard accesible', () => {
+  it('el enlace se nombra con el título visible, una sola vez', async () => {
+    const [project] = CASES;
+    const html = await render(ProjectCard, { project, class: 'card--case' });
+    const id = `card-title-${project.slug}`;
+    expect(html).toContain(`aria-labelledby="${id}"`);
+    expect(html).toContain(`<h4 class="card__title" id="${id}">`);
+    // El gráfico conserva su rol y etiqueta (la animación de entrada lo usa), pero el enlace
+    // toma su nombre solo del título.
+    expect(html).toContain('role="img"');
+  });
+});
+
+describe('Copy sin promesas que el contenido no cumple', () => {
+  it('la página no promete decisiones, descartes ni restricciones por caso', () => {
+    ['qué descarté', 'las restricciones y las decisiones', 'qué haría distinto.'].forEach((text) =>
+      expect(page).not.toContain(text)
+    );
+    expect(page).toContain('Cada caso cuenta el problema que abordé.');
+    expect(page).toContain('Cada caso de este sitio expone el problema que abordé.');
   });
 });

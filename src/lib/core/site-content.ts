@@ -91,7 +91,7 @@ const rawSiteContent = {
     bio: [
       'Hola, soy Héctor. Desarrollador full-stack con una trayectoria extensa en diseño de interfaces. Construyo productos web completos: del primer wireframe al lanzamiento.',
       'Me importan el detalle y el rendimiento. Que una interfaz se sienta bien al usarla, no solo al mirarla. Mi trabajo pasa por e-commerce, aplicaciones web y sistemas de diseño.',
-      'Este sitio es mi portafolio y mi carta de servicios. Cada caso muestra qué decidí, qué descarté y qué haría distinto. Si tienes una idea a medias o un producto que no termina de funcionar, hablemos.'
+      'Este sitio es mi portafolio y mi carta de servicios. Cada caso cuenta el problema que abordé. Si tienes una idea a medias o un producto que no termina de funcionar, hablemos.'
     ]
   },
   projects: [
@@ -246,7 +246,7 @@ const rawSiteContent = {
   reasons: [
     {
       title: 'Criterio documentado',
-      text: 'Cada caso de este sitio muestra el problema, las restricciones y las decisiones. Puedes auditar cómo pienso antes de contratarme.'
+      text: 'Cada caso de este sitio expone el problema que abordé. Puedes revisar en qué trabajo antes de contratarme.'
     },
     {
       title: 'Craft verificable',
