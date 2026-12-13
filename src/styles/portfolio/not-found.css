@@ -1,0 +1,19 @@
+/* Página 404: reutiliza tokens y primitivas existentes (`.container`, `.section-title`, `.lead`,
+   `.btn--accent`); aquí solo se centra el bloque y se fijan las separaciones. */
+.not-found {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+}
+.not-found__block { text-align: start; }
+.not-found__label {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.not-found__title { margin-bottom: 10px; }
+.not-found__action { margin-top: 24px; }
