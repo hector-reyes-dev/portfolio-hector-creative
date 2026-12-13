@@ -11,19 +11,29 @@ import { existsSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import HomePage from '../../pages/index.astro';
+import NotFoundPage from '../../pages/404.astro';
 import { GET as robots } from '../../pages/robots.txt';
 import { buildJsonLd } from './seo';
 import { DEFAULT_SITE_URL, isNoindex, resolveSiteUrl } from './site-url';
 
 const SITE = 'https://hectorcreative.dev/';
 
-async function renderHome(): Promise<string> {
+async function renderPage(component: typeof HomePage | typeof NotFoundPage): Promise<string> {
   const container = await AstroContainer.create({ astroConfig: { site: SITE } as never });
-  return container.renderToString(HomePage, { request: new Request(SITE) });
+  return container.renderToString(component, { request: new Request(SITE) });
 }
+
+const renderHome = () => renderPage(HomePage);
+const render404 = () => renderPage(NotFoundPage);
 
 const meta = (html: string, attr: 'name' | 'property', key: string): string | undefined =>
   new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`).exec(html)?.[1];
+
+const countMatches = (html: string, pattern: RegExp): number => html.match(pattern)?.length ?? 0;
+
+const FAVICON_SVG = /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/g;
+const FAVICON_PNG = /<link rel="icon" href="\/assets\/branding\/logo\.png" type="image\/png">/g;
+const ROBOTS_META = /<meta name="robots" content="[^"]*">/g;
 
 afterEach(() => {
   delete process.env.ROBOTS_NOINDEX;
@@ -52,9 +62,9 @@ describe('head de la home', () => {
   });
 
   it('declara favicon SVG con fallback PNG y no indexa por defecto', () => {
-    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
-    expect(html).toContain('<link rel="icon" href="/assets/branding/logo.png" type="image/png">');
-    expect(html).not.toContain('name="robots"');
+    expect(countMatches(html, FAVICON_SVG)).toBe(1);
+    expect(countMatches(html, FAVICON_PNG)).toBe(1);
+    expect(countMatches(html, ROBOTS_META)).toBe(0);
   });
 
   it('incluye JSON-LD parseable con Person y WebSite reales', () => {
@@ -65,9 +75,28 @@ describe('head de la home', () => {
     expect(data['@graph'][0]).toMatchObject({ name: 'Héctor Reyes', jobTitle: 'Ingeniero de Producto' });
   });
 
-  it('con ROBOTS_NOINDEX=true añade noindex, nofollow', async () => {
+  it('con ROBOTS_NOINDEX=true añade una sola meta noindex, nofollow', async () => {
     process.env.ROBOTS_NOINDEX = 'true';
-    expect(await renderHome()).toContain('<meta name="robots" content="noindex, nofollow">');
+    const stagingHtml = await renderHome();
+    expect(countMatches(stagingHtml, ROBOTS_META)).toBe(1);
+    expect(stagingHtml).toContain('<meta name="robots" content="noindex, nofollow">');
+  });
+});
+
+describe('head de la 404', () => {
+  it('emite un solo par de íconos y una sola directiva noindex', async () => {
+    const html = await render404();
+    expect(countMatches(html, FAVICON_SVG)).toBe(1);
+    expect(countMatches(html, FAVICON_PNG)).toBe(1);
+    expect(countMatches(html, ROBOTS_META)).toBe(1);
+    expect(meta(html, 'name', 'robots')).toBe('noindex');
+  });
+
+  it('con ROBOTS_NOINDEX=true emite una sola meta noindex, nofollow', async () => {
+    process.env.ROBOTS_NOINDEX = 'true';
+    const html = await render404();
+    expect(countMatches(html, ROBOTS_META)).toBe(1);
+    expect(meta(html, 'name', 'robots')).toBe('noindex, nofollow');
   });
 });
 
