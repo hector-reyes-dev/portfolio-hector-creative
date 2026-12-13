@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+/// <reference types="astro/client" />
 
 // Feature: Contratos observables de las interacciones y del fondo dark #050b1a
 // @vitest-environment jsdom
