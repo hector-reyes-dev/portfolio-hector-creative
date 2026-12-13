@@ -86,10 +86,11 @@
 .card__cta { margin-top: 16px; }
 
 .card-grid { display: grid; gap: 24px; grid-template-columns: 1fr; }
-.card-grid--trabajo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card-grid--trabajo { grid-template-columns: 1fr; }
 
-@media (max-width: 767px) {
-  .card-grid--trabajo { grid-template-columns: 1fr; }
+/* Desde el cuarto caso documentado la grilla vuelve a dos columnas iguales en escritorio. */
+@media (min-width: 768px) {
+  .card-grid--trabajo.card-grid--dual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 768px) {

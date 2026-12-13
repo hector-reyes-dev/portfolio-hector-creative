@@ -30,6 +30,11 @@ const { documentedProjects, cases, caseQuestions } = Astro.props;
 
 {documentedProjects.map((project) => {
   const caseStudy = cases[project.slug];
+  // Solo se pintan las preguntas con respuesta; las vacías no dejan hueco ni texto de relleno.
+  const answers = caseQuestions.flatMap(([key, label]) => {
+    const value = caseStudy?.[key]?.trim();
+    return value ? [{ label, value }] : [];
+  });
   return (
     <template data-case-template={project.slug}>
       <article class="case">
@@ -49,9 +54,9 @@ const { documentedProjects, cases, caseQuestions } = Astro.props;
           </div>
           <figure class={`case__image case__image--${project.slug}`} role="img" aria-label={project.full}></figure>
         </header>
-        <div class="qa-grid">
-          {caseQuestions.map(([key, label]) => (
-            <QAItem label={label} value={caseStudy ? caseStudy[key] : null} />
+        <div class={`qa-grid${answers.length === 1 ? ' qa-grid--single' : ''}`}>
+          {answers.map(({ label, value }) => (
+            <QAItem label={label} value={value} />
           ))}
         </div>
       </article>

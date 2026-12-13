@@ -185,8 +185,8 @@
 }
 
 /* ── Caso ───────────────────────────────────────────────── */
-.case { display: grid; gap: clamp(24px, 4vw, 36px); }
-.case__head { display: grid; gap: 16px; }
+.case { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 4vw, 36px); }
+.case__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .case__top { display: flex; align-items: center; gap: 14px; }
 .case__num {
   font-family: var(--font-display);
@@ -204,14 +204,17 @@
   overflow: hidden;
   aspect-ratio: 1024 / 494;
 }
-.case__image { min-height: 220px; }
+/* Sin altura ni ancho mínimos: con ellos la proporción ensanchaba la figura (456px) más allá
+   de la columna en móvil. La altura sale de la proporción y el ancho, del espacio disponible. */
 
 .qa-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 22px 32px;
   margin: 0;
 }
+/* Con una sola respuesta el bloque mantiene la medida de lectura; con 2 o más se abre la rejilla. */
+.qa-grid--single { max-width: var(--col); }
 .qa { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 1px solid var(--line); }
 .qa__label {
   font-family: var(--font-display);
@@ -222,7 +225,6 @@
   color: var(--ink-3);
 }
 .qa__text { font-size: 16.5px; line-height: 1.7; }
-.qa--pending .qa__text { color: var(--ink-3); font-style: normal; }
 
 @media (max-width: 767px) {
   .window {

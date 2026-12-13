@@ -123,7 +123,7 @@ describe('La entrada de imágenes', () => {
     installMatchMedia({});
     document.body.innerHTML = `
       <img id="hero" src="/a.png" alt="Retrato">
-      <div id="card-media" class="card__media" role="img" aria-label="Proyecto de demostración (ficticio)"></div>
+      <div id="card-media" class="card__media" role="img" aria-label="Proyecto de ejemplo"></div>
       <div id="deco-media" class="card__media" role="img" aria-label="Decorativo" aria-hidden="true"></div>
       <img id="both" src="/e.png" alt="Ambos" role="img">
       <img id="last" src="/f.png" alt="Última">

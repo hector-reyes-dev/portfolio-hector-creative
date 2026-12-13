@@ -6,18 +6,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import ProjectCard from '../../components/molecules/ProjectCard.astro';
 import ProjectShowcase from '../../components/molecules/ProjectShowcase.astro';
 import HomePage from '../../pages/index.astro';
-import { demoProject, documentedProjects, siteContent } from '../../lib/core/site-content';
+import { documentedProjects, siteContent } from '../../lib/core/site-content';
 
 const CASES = documentedProjects();
 const PROJECTS = siteContent.projects;
 const SHOWCASE_PROJECTS = PROJECTS.slice(0, 6);
-// La grilla de Proyectos cierra con la tarjeta ficticia de demostración: no es un caso documentado.
-const GRID = [...CASES, demoProject];
+// La grilla de Proyectos muestra únicamente los casos documentados.
+const GRID = CASES;
 
 let page: string;
 let standaloneShowcase: string;
 let standaloneCards: string;
-let placeholderCard: string;
 
 function compact(html: string): string {
   return html.replace(/>\s+</g, '><').replace(/\s+/g, ' ').replace(/=""/g, '');
@@ -57,9 +56,6 @@ beforeAll(async () => {
     cards.push(compact(await container.renderToString(ProjectCard, { props: { project, class: 'card--case' } })));
   }
   standaloneCards = cards.join('');
-  placeholderCard = compact(
-    await container.renderToString(ProjectCard, { props: { project: demoProject, class: 'card--case' } })
-  );
 });
 
 describe('Jerarquía de Mi trabajo y composición de sus subsecciones', () => {
@@ -85,26 +81,23 @@ describe('Jerarquía de Mi trabajo y composición de sus subsecciones', () => {
     expect(proyectos).not.toContain('data-project-trigger');
   });
 
-  it('Proyectos omite las descripciones de las tarjetas y cierra con un único hueco ficticio', () => {
+  it('Proyectos omite las descripciones de las tarjetas y muestra solo los tres casos reales', () => {
     const proyectos = regionOf(page, 'proyectos');
 
     // Then ninguna tarjeta de la grilla pinta su descripción: el título es toda la pieza
     expect(proyectos).not.toContain('card__desc');
 
-    // And los casos documentados siguen abriendo su caso desde su tarjeta
-    CASES.forEach((project) => expect(proyectos).toContain(`href="#/caso/${project.slug}"`));
+    // And los tres casos, en orden, abren su ventana desde su tarjeta
+    expect(CASES.map((project) => project.slug)).toEqual(['ikni', 'food-mood', 'terapify']);
+    const hrefs = [...proyectos.matchAll(/href="#\/caso\/([^"]+)"/g)].map((match) => match[1]);
+    expect(hrefs).toEqual(['ikni', 'food-mood', 'terapify']);
 
-    // And exactamente una tarjeta es el hueco ficticio de demostración: se pinta, pero es una
-    // pieza inerte de la grilla (sin enlace) y no se presenta como caso documentado
-    expect(occurrences(page, `card__media--${demoProject.slug}`)).toBe(1);
-    expect(proyectos).toContain(placeholderCard);
-    expect(placeholderCard).toContain(demoProject.full);
-    expect(placeholderCard).not.toContain('href');
-    expect(placeholderCard).not.toContain('#/caso/');
-    expect(placeholderCard).not.toContain('card__desc');
+    // And no queda tarjeta ficticia ni inerte
+    expect(proyectos).not.toContain('ficticio');
+    expect(occurrences(proyectos, '<article')).toBe(0);
 
-    // And el lead de la subsección anuncia que ese hueco es contenido ficticio de demostración
-    expect(proyectos).toContain('hueco ficticio de demostración');
+    // And el lead describe lo que hay
+    expect(proyectos).toContain('Tres casos documentados. Cada tarjeta abre su ventana en esta página.');
   });
 
   it('Mi trabajo agrupa sus subsecciones y la navbar apunta a las secciones principales', () => {

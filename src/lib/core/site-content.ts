@@ -91,7 +91,7 @@ const rawSiteContent = {
     bio: [
       'Hola, soy Héctor. Desarrollador full-stack con una trayectoria extensa en diseño de interfaces. Construyo productos web completos: del primer wireframe al lanzamiento.',
       'Me importan el detalle y el rendimiento. Que una interfaz se sienta bien al usarla, no solo al mirarla. Mi trabajo pasa por e-commerce, aplicaciones web y sistemas de diseño.',
-      'Este sitio es mi portafolio y mi carta de servicios. Cada caso muestra qué decidí, qué descarté y qué haría distinto. Si tienes una idea a medias o un producto que no termina de funcionar, hablemos.'
+      'Este sitio es mi portafolio y mi carta de servicios. Cada caso cuenta el problema que abordé. Si tienes una idea a medias o un producto que no termina de funcionar, hablemos.'
     ]
   },
   projects: [
@@ -117,8 +117,7 @@ const rawSiteContent = {
       image: 'assets/projects/acabados-integrales-project.webp',
       w: 1024, h: 494,
       icon: 'i-sofa',
-      documented: false,
-      url: 'https://hectorcreative.dev/projects/acabados-integrales'
+      documented: false
     },
     {
       slug: 'blog',
@@ -130,8 +129,7 @@ const rawSiteContent = {
       image: 'assets/projects/blog-backend-image.webp',
       w: 1024, h: 494,
       icon: 'i-pen',
-      documented: false,
-      url: 'https://hectorcreative.dev/projects/blog'
+      documented: false
     },
     {
       slug: 'food-mood',
@@ -155,8 +153,7 @@ const rawSiteContent = {
       image: 'assets/projects/landing-ofera/ofera-1.webp',
       w: 1024, h: 494,
       icon: 'i-bag',
-      documented: false,
-      url: 'https://hectorcreative.dev/projects/ofera-landing'
+      documented: false
     },
     {
       slug: 'pin-estelar',
@@ -168,8 +165,7 @@ const rawSiteContent = {
       image: 'assets/projects/pin-estelar-project.webp',
       w: 1024, h: 493,
       icon: 'i-star',
-      documented: false,
-      url: 'https://hectorcreative.dev/projects/pin-estelar'
+      documented: false
     },
     {
       slug: 'terapify',
@@ -250,7 +246,7 @@ const rawSiteContent = {
   reasons: [
     {
       title: 'Criterio documentado',
-      text: 'Cada caso de este sitio muestra el problema, las restricciones y las decisiones. Puedes auditar cómo pienso antes de contratarme.'
+      text: 'Cada caso de este sitio expone el problema que abordé. Puedes revisar en qué trabajo antes de contratarme.'
     },
     {
       title: 'Craft verificable',
@@ -329,29 +325,6 @@ const rawSiteContent = {
 };
 
 export const siteContent = siteContentSchema.parse(rawSiteContent);
-
-/*
- * Tarjeta de relleno de la grilla de Proyectos: el sitio está sin publicar, así que este hueco es
- * un proyecto inventado y claramente ficticio que se reemplazará por uno real. No es un caso
- * documentado (no abre ficha ni ventana de caso) y así lo anuncian su título y el lead de la
- * subsección. Comparte el contrato de datos del resto de proyectos.
- */
-const rawDemoProject = {
-  slug: 'proyecto-demo',
-  num: '08',
-  name: 'Proyecto de demostración',
-  full: 'Proyecto de demostración (ficticio)',
-  tags: ['Diseño', 'Front-End'],
-  desc: 'Tarjeta de muestra con contenido ficticio; se reemplazará por un proyecto real al publicar el sitio.',
-  image: 'assets/projects/landing-ofera/ofera-1.webp',
-  w: 1024,
-  h: 494,
-  icon: 'i-star',
-  documented: false
-};
-
-/** Fictitious placeholder card that closes the Proyectos grid; never a documented case. */
-export const demoProject: Project = projectSchema.parse(rawDemoProject);
 
 export function findProjectBySlug(slug: string): Project | undefined {
   return siteContent.projects.find((project) => project.slug === slug);

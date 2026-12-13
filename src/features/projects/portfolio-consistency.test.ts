@@ -191,7 +191,7 @@ describe('Presentación final de los títulos, rejillas y anchura de Mi trabajo'
     );
     expect(heightOverWidth(baseDeclarations(CARDS_CSS, '.card__media')['aspect-ratio'])).toBeLessThan(1);
     [
-      baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['grid-template-columns'],
+      mediaDeclarations(CARDS_CSS, '.card-grid--trabajo.card-grid--dual', '@media (min-width: 768px)')['grid-template-columns'],
       mediaDeclarations(EXPERIMENTS_CSS, '.demo-grid', '@media (min-width: 768px)')['grid-template-columns']
     ].forEach((columns) => expect(normalize(columns)).toMatch(/^repeat\(2,/));
   });
@@ -398,7 +398,8 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
     expect(ayuda).toMatch(/<h3[^>]*>Cómo puedo ayudarte<\/h3>/);
     expect(servicios.indexOf('id="experiencia"')).toBeLessThan(servicios.indexOf('id="como-ayudarte"'));
 
-    expect(regionOf(page, 'por-que')).toMatch(/<h3[^>]*>Testimonios<\/h3>/);
+    // Testimonios permanece oculto mientras ninguna cita tenga texto real
+    expect(regionOf(page, 'por-que')).not.toContain('Testimonios');
   });
 
   // Scenario: ofrece una jerarquía semántica consistente de encabezados
@@ -426,7 +427,6 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
     for (const title of [
       'Experiencia',
       'Cómo puedo ayudarte',
-      'Testimonios',
       'Casos documentados',
       'Proyectos',
       'Experimentos'
@@ -521,16 +521,13 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
     );
     expect(tokens['--section-head-space']).not.toBe(tokens['--subsection-head-space']);
 
-    // La subsección visible de Testimonios comparte el encabezado de subsección (su hueco y su escala).
-    expect(regionOf(page, 'por-que')).toContain('<header class="section-head section-head--subsection"');
-
     // La subsección que abre una sección no suma separación al hueco del encabezado: el reset
     // cuelga de esa adyacencia, no de la posición entre hermanos.
     expect(baseDeclarations(BASE_CSS, '.section-head + .subsection')['margin-top']).toBe('0');
     ['casos', 'experiencia'].forEach((id) => {
       expect(main).toMatch(new RegExp(`</header><div class="subsection" id="${id}"`));
     });
-    // Testimonios llega tras la rejilla de razones, no tras un encabezado: conserva su separación.
+    // Por qué trabajar conmigo no abre con una subsección: sin citas reales no pinta Testimonios.
     expect(regionOf(page, 'por-que')).not.toMatch(/<\/header><div class="subsection"/);
   });
 
@@ -555,15 +552,17 @@ describe('Estructura y presentación consistentes del portafolio creativo', () =
     expect(normalize(baseDeclarations(PROJECTS_CSS, '.project-showcase__media img')['width'])).toBe('100%');
   });
 
-  // Scenario: mantiene Proyectos en dos columnas en escritorio
-  it('mantiene Proyectos en dos columnas en escritorio', () => {
-    // Then las tarjetas de Proyectos se distribuyen en dos columnas
-    expect(normalize(baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['grid-template-columns'])).toBe(
-      'repeat(2,minmax(0,1fr))'
-    );
+  // Scenario: mantiene Proyectos en una columna con tres casos y en dos desde el cuarto
+  it('mantiene Proyectos en una columna con tres casos y en dos desde el cuarto', () => {
+    // Then las tarjetas de Proyectos se distribuyen en una columna, también en escritorio
+    expect(normalize(baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['grid-template-columns'])).toBe('1fr');
     expect(
-      normalize(mediaDeclarations(CARDS_CSS, '.card-grid--trabajo', '@media (max-width: 767px)')['grid-template-columns'])
-    ).toBe('1fr');
+      normalize(
+        mediaDeclarations(CARDS_CSS, '.card-grid--trabajo.card-grid--dual', '@media (min-width: 768px)')[
+          'grid-template-columns'
+        ]
+      )
+    ).toBe('repeat(2,minmax(0,1fr))');
 
     // And permanecen en una grilla independiente del showcase
     const proyectos = regionOf(page, 'proyectos');
