@@ -854,18 +854,13 @@ describe('Navegación y semántica de la landing', () => {
   it('conserva las grillas y el espaciado homogéneo', () => {
     // Given las secciones y subsecciones del portafolio
     // When el visitante las consulta en escritorio y móvil
-    // Then Proyectos y Experimentos conservan sus grillas de dos columnas en escritorio
-    expect(normalize(baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['grid-template-columns'])).toBe(
-      'repeat(2,minmax(0,1fr))'
-    );
+    // Then Proyectos (con tres casos) usa una columna y Experimentos conserva dos en escritorio
+    expect(normalize(baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['grid-template-columns'])).toBe('1fr');
     expect(normalize(mediaDeclarations(EXPERIMENTS_CSS, '.demo-grid', '@media (min-width: 768px)')['grid-template-columns'])).toBe(
       'repeat(2,minmax(0,1fr))'
     );
 
     // And las grillas se adaptan al móvil sin desbordamiento
-    expect(normalize(mediaDeclarations(CARDS_CSS, '.card-grid--trabajo', '@media (max-width: 767px)')['grid-template-columns'])).toBe(
-      '1fr'
-    );
     expect(normalize(baseDeclarations(EXPERIMENTS_CSS, '.demo-grid')['grid-template-columns'])).toBe('1fr');
     expect(baseDeclarations(EXPERIMENTS_CSS, '.demo-grid')['width']).toBeUndefined();
     expect(baseDeclarations(CARDS_CSS, '.card-grid--trabajo')['width']).toBeUndefined();

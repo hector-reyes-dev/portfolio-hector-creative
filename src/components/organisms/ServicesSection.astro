@@ -22,10 +22,6 @@ const { services, experiences } = Astro.props;
       <SectionHeader title="Experiencia" level={3} />
       <div class="experience-list">
         {experiences.map((experience) => <ExperienceItem experience={experience} />)}
-        <div class="experience-item experience-item--placeholder" data-reveal>
-          <p class="experience-item__period">Próximamente</p>
-          <p class="experience-item__copy">Más experiencias por añadir</p>
-        </div>
       </div>
     </div>
 

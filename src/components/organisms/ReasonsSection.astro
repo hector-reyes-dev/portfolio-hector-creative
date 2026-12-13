@@ -10,6 +10,8 @@ interface Props {
 }
 
 const { reasons, testimonials } = Astro.props;
+// Solo se muestran citas con texto real; sin ninguna, la subsección completa se oculta.
+const quotes = testimonials.filter((testimonial) => testimonial.quote?.trim());
 ---
 
 <section class="section" id="por-que">
@@ -20,13 +22,15 @@ const { reasons, testimonials } = Astro.props;
         <ReasonItem reason={reason} />
       ))}
     </div>
-    <div class="subsection">
-      <SectionHeader title="Testimonios" level={3} />
-      <div class="testimonials">
-        {testimonials.map((testimonial) => (
-          <TestimonialItem testimonial={testimonial} />
-        ))}
+    {quotes.length > 0 && (
+      <div class="subsection">
+        <SectionHeader title="Testimonios" level={3} />
+        <div class="testimonials">
+          {quotes.map((testimonial) => (
+            <TestimonialItem testimonial={testimonial} />
+          ))}
+        </div>
       </div>
-    </div>
+    )}
   </div>
 </section>

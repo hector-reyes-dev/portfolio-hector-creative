@@ -34,12 +34,9 @@
 }
 .experience-item__logo--kavak { background: #151515; color: #fff; }
 .experience-item__logo--chedraui { background: #f1f8ff; color: #1e5b9b; }
-.experience-item--placeholder { color: var(--ink-3); }
-.experience-item--placeholder .experience-item__copy { grid-column: 2 / -1; font-family: var(--font-display); font-size: 15px; }
 
 @media (max-width: 767px) {
   .experience-item { grid-template-columns: 1fr auto; gap: 10px 12px; }
   .experience-item__period { grid-column: 1 / -1; }
   .experience-item__logo { grid-column: 2; grid-row: 2; }
-  .experience-item--placeholder .experience-item__copy { grid-column: 1 / -1; grid-row: 2; }
 }

@@ -212,6 +212,8 @@
   gap: 22px 32px;
   margin: 0;
 }
+/* Con una sola respuesta el bloque mantiene la medida de lectura; con 2 o más se abre la rejilla. */
+.qa-grid--single { max-width: var(--col); }
 .qa { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 1px solid var(--line); }
 .qa__label {
   font-family: var(--font-display);
@@ -222,7 +224,6 @@
   color: var(--ink-3);
 }
 .qa__text { font-size: 16.5px; line-height: 1.7; }
-.qa--pending .qa__text { color: var(--ink-3); font-style: normal; }
 
 @media (max-width: 767px) {
   .window {

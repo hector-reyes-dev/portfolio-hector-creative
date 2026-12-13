@@ -273,7 +273,7 @@ describe('Correcciones visuales de Mi trabajo', () => {
       (section) =>
         expect(pageHeadings.filter((heading) => heading.level === 2).map((heading) => heading.text)).toContain(section)
     );
-    ['Experiencia', 'Cómo puedo ayudarte', 'Testimonios', 'Proyectos', 'Experimentos'].forEach(
+    ['Experiencia', 'Cómo puedo ayudarte', 'Proyectos', 'Experimentos'].forEach(
       (subsection) =>
         expect(pageHeadings.filter((heading) => heading.level === 3).map((heading) => heading.text)).toContain(subsection)
     );

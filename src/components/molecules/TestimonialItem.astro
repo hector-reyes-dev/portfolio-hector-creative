@@ -6,14 +6,10 @@ interface Props {
 }
 
 const { testimonial } = Astro.props;
-const who = testimonial.name
-  ? testimonial.role
-    ? `${testimonial.name}, ${testimonial.role}`
-    : testimonial.name
-  : 'Nombre y cargo';
+const who = [testimonial.name, testimonial.role].filter(Boolean).join(', ');
 ---
 
 <figure class="testimonial" data-reveal>
-  <blockquote class="testimonial__quote">{testimonial.quote || 'Pendiente de añadir'}</blockquote>
-  <figcaption class="testimonial__who">{who}</figcaption>
+  <blockquote class="testimonial__quote">{testimonial.quote}</blockquote>
+  {who && <figcaption class="testimonial__who">{who}</figcaption>}
 </figure>
