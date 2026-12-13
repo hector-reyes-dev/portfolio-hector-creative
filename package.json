@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "agent:test": "pnpm check && pnpm build",
     "agent:story": "omp --model @story --append-system-prompt \"Actúa como coordinador del ciclo ágil TDD según docs/flujo-agil-tdd.md; despacha gherkin→tdd→harden como subagentes internos vía task.\"",

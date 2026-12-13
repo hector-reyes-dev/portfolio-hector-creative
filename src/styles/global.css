@@ -18,6 +18,7 @@
 @import "./portfolio/custom-cursor.css";
 @import "./portfolio/projects.css";
 @import "./portfolio/blog.css";
+@import "./portfolio/not-found.css";
 
 /* Tokens de tema: se resuelven en runtime para soportar light/dark */
 @theme inline {
