@@ -2,12 +2,11 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Página no encontrada — Héctor Reyes" description="La página que buscas no existe en este sitio.">
-  <Fragment slot="head">
-    <link rel="icon" href="/assets/branding/logo.png" type="image/png" />
-    <meta name="robots" content="noindex" />
-  </Fragment>
-
+<BaseLayout
+  title="Página no encontrada — Héctor Reyes"
+  description="La página que buscas no existe en este sitio."
+  pageNoindex
+>
   <main class="not-found">
     <div class="container not-found__block">
       <span class="not-found__label">404</span>
