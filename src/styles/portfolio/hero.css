@@ -162,7 +162,7 @@
 }
 
 /* Matriz de 33 combinaciones (11 slots × 3 variantes). Slots con imagen
-   (00 «H», 01 «é»): `--tile-image` con el WebP de `public/assets/hero-name/`.
+   (00 «H», 01 «é», 02 «c», 03 «t»): `--tile-image` con el WebP de `public/assets/hero-name/`.
    Resto: respaldo geométrico con tokens de rol de tokens.css (design.md); se
    reemplaza slot por slot al llegar sus imágenes. */
 [data-slot="00"] > .hero__name-tile[data-variant="0"] { --tile-image: url("/assets/hero-name/00-0.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
@@ -171,12 +171,12 @@
 [data-slot="01"] > .hero__name-tile[data-variant="0"] { --tile-image: url("/assets/hero-name/01-0.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
 [data-slot="01"] > .hero__name-tile[data-variant="1"] { --tile-image: url("/assets/hero-name/01-1.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
 [data-slot="01"] > .hero__name-tile[data-variant="2"] { --tile-image: url("/assets/hero-name/01-2.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
-[data-slot="02"] > .hero__name-tile[data-variant="0"] { --tile-surface: var(--bg-soft); --tile-mark: var(--accent); }
-[data-slot="02"] > .hero__name-tile[data-variant="1"] { --tile-surface: var(--fill); --tile-mark: var(--accent); }
-[data-slot="02"] > .hero__name-tile[data-variant="2"] { --tile-surface: var(--bg-soft); --tile-mark: var(--accent); }
-[data-slot="03"] > .hero__name-tile[data-variant="0"] { --tile-surface: var(--accent-soft); --tile-mark: var(--ink); }
-[data-slot="03"] > .hero__name-tile[data-variant="1"] { --tile-surface: var(--bg-soft); --tile-mark: var(--accent); }
-[data-slot="03"] > .hero__name-tile[data-variant="2"] { --tile-surface: var(--accent-soft); --tile-mark: var(--accent); }
+[data-slot="02"] > .hero__name-tile[data-variant="0"] { --tile-image: url("/assets/hero-name/02-0.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
+[data-slot="02"] > .hero__name-tile[data-variant="1"] { --tile-image: url("/assets/hero-name/02-1.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
+[data-slot="02"] > .hero__name-tile[data-variant="2"] { --tile-image: url("/assets/hero-name/02-2.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
+[data-slot="03"] > .hero__name-tile[data-variant="0"] { --tile-image: url("/assets/hero-name/03-0.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
+[data-slot="03"] > .hero__name-tile[data-variant="1"] { --tile-image: url("/assets/hero-name/03-1.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
+[data-slot="03"] > .hero__name-tile[data-variant="2"] { --tile-image: url("/assets/hero-name/03-2.webp"); --tile-surface: transparent; --tile-mark: transparent; --tile-radius: 0; }
 [data-slot="04"] > .hero__name-tile[data-variant="0"] { --tile-surface: var(--fill); --tile-mark: var(--ink); }
 [data-slot="04"] > .hero__name-tile[data-variant="1"] { --tile-surface: var(--accent-soft); --tile-mark: var(--accent); }
 [data-slot="04"] > .hero__name-tile[data-variant="2"] { --tile-surface: var(--fill); --tile-mark: var(--ink); }
