@@ -17,12 +17,12 @@ const ENTRANCE_HOLD_JITTER_MS = 500;
 const ENTRANCE_EXIT_MS = 480;
 /** Marca la letra mientras usa la curva de salida suave; el hover normal no la usa. */
 const ENTRANCE_EXIT_ATTR = 'data-entrance-exit';
-/** Las dos variantes de tile de cada letra; el sorteo elige entre ellas. */
-const TILE_VARIANTS = ['0', '1'] as const;
+/** Las tres variantes de tile de cada letra; el sorteo elige entre ellas. */
+const TILE_VARIANTS = ['0', '1', '2'] as const;
 
 /** Estado por letra: tiles perezosos y temporizadores de restauración/entrada pendientes. */
 interface LetterState {
-  /** Par de tiles decorativos, creados recién en la primera activación permitida. */
+  /** Tiles decorativos (uno por variante), creados recién en la primera activación permitida. */
   tiles: HTMLElement[] | null;
   /** `setTimeout` de restauración de esta letra; se cancela al reentrar o desactivar. */
   restoreTimer: ReturnType<typeof setTimeout> | null;
