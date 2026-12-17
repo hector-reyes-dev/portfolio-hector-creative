@@ -157,7 +157,6 @@ function hoverLetter(letter: HTMLElement, pointerType = 'mouse'): void {
 
 /** Toque o lápiz: en táctil no hay hover; un tap real también suelta el puntero. */
 function tapLetter(letter: HTMLElement, pointerType = 'touch'): void {
-  const root = letter.closest<HTMLElement>('[data-hero-name]');
   const pointerId = 1;
   letter.dispatchEvent(
     new PointerEvent('pointerdown', {
@@ -184,8 +183,12 @@ function tapLetter(letter: HTMLElement, pointerType = 'touch'): void {
 /** Arrastre táctil: requiere `elementFromPoint` mockeado vía `stubLetterUnderPointer`. */
 const TOUCH_POINTER_ID = 7;
 
-function stubLetterUnderPointer(letter: HTMLElement | null): void {
-  document.elementFromPoint = vi.fn(() => letter) as typeof document.elementFromPoint;
+/** `gap` = centro del espacio real del h1; `null` = fuera del título. */
+function stubTouchHit(root: HTMLElement, hit: HTMLElement | 'gap' | null): void {
+  document.elementFromPoint = vi.fn(() => {
+    if (hit === 'gap') return root;
+    return hit;
+  }) as typeof document.elementFromPoint;
 }
 
 function enablePointerCapture(root: HTMLElement): void {
@@ -205,8 +208,8 @@ function touchDown(letter: HTMLElement): void {
   );
 }
 
-function touchMove(_root: HTMLElement, letter: HTMLElement | null): void {
-  stubLetterUnderPointer(letter);
+function touchMove(root: HTMLElement, hit: HTMLElement | 'gap' | null): void {
+  stubTouchHit(root, hit);
   document.dispatchEvent(
     new PointerEvent('pointermove', {
       bubbles: true,
@@ -800,7 +803,7 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[5]);
-    touchMove(root, null);
+    touchMove(root, 'gap');
     touchMove(root, letters[6]);
     expect(letters[5].hasAttribute('data-active')).toBe(true);
     expect(letters[6].hasAttribute('data-active')).toBe(true);
@@ -924,6 +927,35 @@ describe('Arrastre táctil entre letras', () => {
     for (const skipped of [letters[4], letters[5], letters[6], letters[7], letters[8], letters[9]]) {
       expect(skipped.hasAttribute('data-active')).toBe(false);
     }
+  });
+
+  it('el espacio interno del h1 no corta el barrido hacia atrás ni hacia delante', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    // Caso reproducible: 10 → 08 → hueco entre 05|06 → 02 → 00
+    touchDown(letters[10]);
+    touchMove(root, letters[8]);
+    touchMove(root, 'gap');
+    touchMove(root, letters[2]);
+    touchMove(root, letters[0]);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+
+    touchEnd(root);
+    vi.advanceTimersByTime(900);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(false);
+
+    // Gesto independiente hacia delante con el mismo hueco
+    touchDown(letters[0]);
+    touchMove(root, letters[2]);
+    touchMove(root, 'gap');
+    touchMove(root, letters[8]);
+    touchMove(root, letters[10]);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
   });
 
   it('lostpointercapture o fallo de captura no bloquean un segundo gesto', () => {

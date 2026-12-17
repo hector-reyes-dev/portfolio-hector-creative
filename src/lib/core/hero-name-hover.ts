@@ -171,11 +171,20 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     }, holdMs);
   };
 
-  const letterAtPoint = (clientX: number, clientY: number): HTMLElement | null => {
+  /**
+   * Muestra bajo el dedo: letra, hueco interno del h1 (espacio entre palabras) o fuera del título.
+   * El hueco interno no rompe el barrido; salir del `[data-hero-name]` sí corta el puente.
+   */
+  const touchSampleAtPoint = (
+    clientX: number,
+    clientY: number
+  ): HTMLElement | 'internal-gap' | null => {
     const hit = document.elementFromPoint(clientX, clientY);
     if (!(hit instanceof Element)) return null;
     const letter = hit.closest('[data-hero-name-letter]');
-    return letter instanceof HTMLElement && root.contains(letter) ? letter : null;
+    if (letter instanceof HTMLElement && root.contains(letter)) return letter;
+    if (hit.closest('[data-hero-name]') === root) return 'internal-gap';
+    return null;
   };
 
   const letterIndex = (letter: HTMLElement): number => letters.indexOf(letter);
@@ -189,15 +198,17 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   /** Activa según el punto actual y rellena huecos solo entre dos letras consecutivas del gesto. */
   const sweepTouchAt = (clientX: number, clientY: number): void => {
-    const over = letterAtPoint(clientX, clientY);
-    if (over && lastTouchLetter) {
+    const sample = touchSampleAtPoint(clientX, clientY);
+    if (sample === 'internal-gap') return;
+    if (sample && lastTouchLetter) {
       const fromIdx = letterIndex(lastTouchLetter);
-      const toIdx = letterIndex(over);
+      const toIdx = letterIndex(sample);
       if (fromIdx !== -1 && toIdx !== -1) activateLetterRange(fromIdx, toIdx);
-    } else if (over) {
-      activateTouchLetter(over);
+    } else if (sample) {
+      activateTouchLetter(sample);
     }
-    lastTouchLetter = over;
+    if (sample) lastTouchLetter = sample;
+    else lastTouchLetter = null;
   };
 
   const unbindDocumentTouchListeners = (): void => {
