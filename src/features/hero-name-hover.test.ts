@@ -155,6 +155,11 @@ function hoverLetter(letter: HTMLElement, pointerType = 'mouse'): void {
   letter.dispatchEvent(pointerEvent('pointerenter', pointerType));
 }
 
+/** Toque o lápiz: en táctil no hay hover, la letra se activa con `pointerdown`. */
+function tapLetter(letter: HTMLElement, pointerType = 'touch'): void {
+  letter.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+}
+
 function leaveLetter(letter: HTMLElement, pointerType = 'mouse'): void {
   letter.dispatchEvent(pointerEvent('pointerleave', pointerType));
 }
@@ -393,15 +398,16 @@ describe('Gates de entorno: hover fino, movimiento reducido e híbridos', () => 
     expect(tilesOf(letter)).toHaveLength(0);
   });
 
-  it('sin hover fino al cargar el efecto tampoco arranca', () => {
+  it('sin hover fino al cargar el hover del mouse no activa nada, pero la entrada sí corre', () => {
     media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
     const letter = lettersOf(mountName())[0];
 
     initName();
-    hoverLetter(letter);
-
+    vi.advanceTimersByTime(1200);
     expect(letter.hasAttribute('data-active')).toBe(false);
-    expect(tilesOf(letter)).toHaveLength(0);
+
+    hoverLetter(letter);
+    expect(letter.hasAttribute('data-active')).toBe(false);
   });
 
   it('un cambio dinámico a reduce retira el tile de inmediato y la recuperación no autoactiva', () => {
@@ -618,11 +624,65 @@ describe('Entrada automática en la primera vista y en el retorno de foco de la 
     expect(letter.hasAttribute('data-active')).toBe(false);
   });
 
-  it('sin hover fino o con movimiento reducido, la carga inicial no activa ninguna letra', () => {
+  it('en táctil (sin hover fino) la carga inicial también muestra las imágenes', () => {
     media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
+    const letter = lettersOf(mountName())[0];
+    initName();
+    expect(letter.hasAttribute('data-active')).toBe(true);
+    expect(tilesOf(letter)).toHaveLength(3);
+    vi.advanceTimersByTime(1200);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('con movimiento reducido la carga inicial no activa ninguna letra', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: true });
     const letter = lettersOf(mountName())[0];
     initName();
     expect(letter.hasAttribute('data-active')).toBe(false);
     expect(tilesOf(letter)).toHaveLength(0);
   });
+
+  it('tocar una letra en táctil muestra su imagen y la suelta tras 900 ms', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
+    const letters = lettersOf(mountName());
+    initName();
+    vi.advanceTimersByTime(1200); // asienta la entrada de carga
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+
+    tapLetter(letters[2]);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    expect(letters[3].hasAttribute('data-active')).toBe(false);
+    vi.advanceTimersByTime(899);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+    expect(letters[2].hasAttribute('data-entrance-exit')).toBe(true);
+  });
+
+  it('un segundo toque reinicia el tiempo de la imagen y el mouse no usa pointerdown', () => {
+    const letters = lettersOf(mountName());
+    initName();
+    vi.advanceTimersByTime(1200);
+
+    tapLetter(letters[2]);
+    vi.advanceTimersByTime(600);
+    tapLetter(letters[2]);
+    vi.advanceTimersByTime(600); // 1200 desde el primero, 600 desde el segundo
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+
+    tapLetter(letters[4], 'mouse');
+    expect(letters[4].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('con movimiento reducido tocar una letra no hace nada', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: true });
+    const letter = lettersOf(mountName())[0];
+    initName();
+    tapLetter(letter);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+    expect(tilesOf(letter)).toHaveLength(0);
+  });
+
 });
