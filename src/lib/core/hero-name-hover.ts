@@ -261,22 +261,31 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     cancelSwipeExit(letter);
     state.swipeExitTimer = setTimeout(() => {
       state.swipeExitTimer = null;
-      if (touchPointerId === null || letter === touchActiveLetter) return;
+      if (letter === touchActiveLetter) return;
       releaseTouchLetterNow(letter);
     }, holdBeforeExitMs);
   };
 
-  /** Al salir a hueco o fuera del título: corta el puente y suelta toda visibilidad previa. */
-  const leaveTouchSample = (): void => {
+  /** Hueco interno: suelta la letra bajo el dedo pero conserva el último índice para interpolar. */
+  const leaveTouchInternalGap = (): void => {
+    if (!touchActiveLetter) return;
+    const leaving = touchActiveLetter;
+    swipeRetiredLetters.add(leaving);
+    touchActiveLetter = null;
+    cancelSwipeExit(leaving);
+    releaseTouchLetterNow(leaving);
+  };
+
+  /** Fuera del h1: corta el puente y borra el último índice. */
+  const leaveTouchTitle = (): void => {
+    if (touchActiveLetter) {
+      const leaving = touchActiveLetter;
+      swipeRetiredLetters.add(leaving);
+      cancelSwipeExit(leaving);
+      releaseTouchLetterNow(leaving);
+    }
     touchActiveLetter = null;
     lastTouchLetter = null;
-
-    for (const letter of touchGestureLetters) {
-      if (!letter.hasAttribute('data-active')) continue;
-      swipeRetiredLetters.add(letter);
-      cancelSwipeExit(letter);
-      releaseTouchLetterNow(letter);
-    }
   };
 
   const activateLetterRange = (fromIdx: number, toIdx: number): void => {
@@ -303,15 +312,19 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   const sweepTouchAt = (clientX: number, clientY: number): void => {
     const sample = touchSampleAtPoint(clientX, clientY);
-    if (sample === 'internal-gap' || sample === null) {
-      leaveTouchSample();
+    if (sample === 'internal-gap') {
+      leaveTouchInternalGap();
       return;
     }
-    if (sample && lastTouchLetter) {
+    if (sample === null) {
+      leaveTouchTitle();
+      return;
+    }
+    if (lastTouchLetter) {
       const fromIdx = letterIndex(lastTouchLetter);
       const toIdx = letterIndex(sample);
       if (fromIdx !== -1 && toIdx !== -1) activateLetterRange(fromIdx, toIdx);
-    } else if (sample) {
+    } else {
       const previous = touchActiveLetter;
       activateTouchLetter(sample);
       touchActiveLetter = sample;
@@ -329,6 +342,18 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   const exitSwipeLetters = (): void => {
     for (const letter of touchGestureLetters) {
       if (letter.hasAttribute('data-active')) releaseTouchLetterNow(letter);
+    }
+  };
+
+  /** Al soltar: la letra bajo el dedo sale ya; las intermedias con retardo de cruce terminan su hold. */
+  const finishSwipeGestureReleases = (): void => {
+    const fingerLetter = touchActiveLetter;
+    touchActiveLetter = null;
+    for (const letter of touchGestureLetters) {
+      if (!letter.hasAttribute('data-active')) continue;
+      const state = letterStates.get(letter);
+      if (state?.swipeExitTimer) continue;
+      if (letter === fingerLetter) releaseTouchLetterNow(letter);
     }
   };
 
@@ -442,11 +467,8 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   const finishTouchGesture = (event: PointerEvent): void => {
     if (touchPointerId === null || event.pointerId !== touchPointerId) return;
-    if (touchSwipeMode) {
-      exitSwipeLetters();
-    } else {
-      scheduleTapReleaseForGesture();
-    }
+    if (touchSwipeMode) finishSwipeGestureReleases();
+    else scheduleTapReleaseForGesture();
     clearTouchGesture();
   };
 
@@ -468,14 +490,14 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   function onLostPointerCapture(event: PointerEvent): void {
     if (touchPointerId === null || event.pointerId !== touchPointerId) return;
-    if (touchSwipeMode) exitSwipeLetters();
+    if (touchSwipeMode) finishSwipeGestureReleases();
     else scheduleTapReleaseForGesture();
     clearTouchGesture();
   }
 
   const handleTap = (event: PointerEvent): void => {
     const letter = event.currentTarget;
-    if (!(letter instanceof HTMLElement) || destroyed || reducedMotion.matches) return;
+    if (!(letter instanceof HTMLElement) || destroyed) return;
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     if (touchPointerId !== null) return;
     touchPointerId = event.pointerId;
@@ -483,11 +505,21 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     touchStartX = event.clientX;
     touchStartY = event.clientY;
     touchGestureLetters.clear();
+    setTouchSelectGuard();
+    bindDocumentTouchListeners();
+    if (reducedMotion.matches) {
+      if (typeof root.setPointerCapture === 'function') {
+        try {
+          root.setPointerCapture(event.pointerId);
+        } catch {
+          // Sin captura el seguimiento sigue vía listeners de document.
+        }
+      }
+      return;
+    }
     lastTouchLetter = letter;
     touchActiveLetter = letter;
     activateTouchLetter(letter);
-    setTouchSelectGuard();
-    bindDocumentTouchListeners();
     if (typeof root.setPointerCapture === 'function') {
       try {
         root.setPointerCapture(event.pointerId);

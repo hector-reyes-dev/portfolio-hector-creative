@@ -260,6 +260,22 @@ function flushSwipeExits(): void {
   vi.runOnlyPendingTimers();
 }
 
+/** Acumula la unión histórica de letras que llegaron a `data-active` durante el gesto. */
+function createActiveLetterLedger(letters: HTMLElement[]): {
+  seen: Set<HTMLElement>;
+  record(): void;
+} {
+  const seen = new Set<HTMLElement>();
+  return {
+    seen,
+    record() {
+      for (const letter of letters) {
+        if (letter.hasAttribute('data-active')) seen.add(letter);
+      }
+    }
+  };
+}
+
 function leaveLetter(letter: HTMLElement, pointerType = 'mouse'): void {
   letter.dispatchEvent(pointerEvent('pointerleave', pointerType));
 }
@@ -922,10 +938,13 @@ describe('Arrastre táctil entre letras', () => {
     initName();
 
     touchDown(letters[0]);
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(true);
     touchMove(root, letters[4]);
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(true);
     touchEnd(root);
     expect(letters[0].hasAttribute('data-active')).toBe(false);
     expect(letters[4].hasAttribute('data-active')).toBe(false);
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(false);
   });
 
   it('un barrido rápido con muestras dispersas rellena las letras intermedias en ambos sentidos', () => {
@@ -986,31 +1005,44 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     // Caso reproducible: 10 → 08 → hueco entre 05|06 → 02 → 00
+    const backward = createActiveLetterLedger(letters);
     touchDown(letters[10]);
+    backward.record();
     touchMove(root, letters[8], 120, 10);
+    backward.record();
     touchMove(root, 'gap', 95, 10);
+    backward.record();
     expect(letters[8].hasAttribute('data-active')).toBe(false);
-    expect(letters[10].hasAttribute('data-active')).toBe(false);
     touchMove(root, letters[2], 40, 10);
+    backward.record();
     touchMove(root, letters[0], 10, 10);
-    expect(letters[1].hasAttribute('data-active')).toBe(true);
-    flushSwipeExits();
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    backward.record();
+    expect(backward.seen.size).toBe(letters.length);
+    for (const idx of [3, 4, 5, 6, 7]) {
+      expect(backward.seen.has(letters[idx])).toBe(true);
+    }
 
     touchEnd(root, 'pointerup', 10, 10);
     flushSwipeExits();
-    expect(letters[0].hasAttribute('data-active')).toBe(false);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(false);
 
     // Gesto independiente hacia delante con el mismo hueco (sin puente falso tras el hueco)
+    const forward = createActiveLetterLedger(letters);
     touchDown(letters[0]);
+    forward.record();
     touchMove(root, letters[2], 40, 10);
+    forward.record();
     touchMove(root, 'gap', 95, 10);
+    forward.record();
     expect(letters[2].hasAttribute('data-active')).toBe(false);
     touchMove(root, letters[8], 120, 10);
+    forward.record();
     touchMove(root, letters[10], 140, 10);
-    flushSwipeExits();
-    expect(letters[10].hasAttribute('data-active')).toBe(true);
-    expect(letters[6].hasAttribute('data-active')).toBe(false);
+    forward.record();
+    expect(forward.seen.size).toBe(letters.length);
+    for (const idx of [3, 4, 5, 6, 7]) {
+      expect(forward.seen.has(letters[idx])).toBe(true);
+    }
   });
 
   it('un desplazamiento vertical dominante termina el gesto sin iluminar más letras', () => {
@@ -1069,6 +1101,25 @@ describe('Arrastre táctil entre letras', () => {
 
     touchEnd(root);
     expect(root.hasAttribute('data-touch-select-guard')).toBe(false);
+  });
+
+  it('pointerup no apaga letras intermedias antes del hold de cruce de 100 ms', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[4], 50, 10);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    touchEnd(root);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(99);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
   });
 
   it('las letras intermedias del barrido se ven al menos 100 ms antes de la salida', () => {
