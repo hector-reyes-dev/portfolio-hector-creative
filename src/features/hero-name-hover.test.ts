@@ -10,7 +10,7 @@
 // Given el h1 del Hero con sus once letras y un espacio textual real
 // And matchMedia controlado (jsdom no lo implementa) y reloj falso para el delay de 180 ms
 // When el puntero mouse entra y sale de las letras bajo hover fino y sin movimiento reducido
-// Then cada activación sortea una de dos variantes sin reemplazar el texto de la letra
+// Then cada activación sortea una de tres variantes sin reemplazar el texto de la letra
 // And la restauración ocurre justo a los 180 ms y una reentrada la cancela sin texto intermedio
 // And reduce o la pérdida de hover fino retiran tiles y timers de inmediato, sin autoactivar al volver
 // And el cleanup repetido deja el DOM como al inicio y el reinit no duplica listeners ni tiles
@@ -248,13 +248,13 @@ describe('Inicialización por raíz', () => {
 });
 
 describe('Activación y sorteo de variantes', () => {
-  it('cada activación sortea una de dos variantes de forma independiente', () => {
+  it('cada activación sortea una de tres variantes de forma independiente', () => {
     const root = mountName();
     const letter = lettersOf(root)[4];
     initName();
     const random = vi.spyOn(Math, 'random');
 
-    random.mockReturnValue(0); // floor(0 * 2) = 0
+    random.mockReturnValue(0); // floor(0 * 3) = 0
     hoverLetter(letter);
     expect(letter.getAttribute('data-active-variant')).toBe('0');
     expect(letter.hasAttribute('data-active')).toBe(true);
@@ -263,16 +263,25 @@ describe('Activación y sorteo de variantes', () => {
     vi.advanceTimersByTime(180);
     expect(letter.hasAttribute('data-active')).toBe(false);
 
-    random.mockReturnValue(0.999999); // floor(1.999998) = 1
+    random.mockReturnValue(0.5); // floor(1.5) = 1
     hoverLetter(letter);
     expect(letter.getAttribute('data-active-variant')).toBe('1');
     expect(letter.hasAttribute('data-active')).toBe(true);
 
+    leaveLetter(letter);
+    vi.advanceTimersByTime(180);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+
+    random.mockReturnValue(0.999999); // floor(2.999997) = 2
+    hoverLetter(letter);
+    expect(letter.getAttribute('data-active-variant')).toBe('2');
+    expect(letter.hasAttribute('data-active')).toBe(true);
+
     // Una consulta al azar por activación: sin alternancia obligatoria ni sorteo global.
-    expect(random).toHaveBeenCalledTimes(2);
+    expect(random).toHaveBeenCalledTimes(3);
   });
 
-  it('tras la primera activación cada slot tiene dos tiles vacíos y el texto del h1 queda intacto', () => {
+  it('tras la primera activación cada slot tiene tres tiles vacíos y el texto del h1 queda intacto', () => {
     const root = mountName();
     const letters = lettersOf(root);
     initName();
@@ -281,8 +290,8 @@ describe('Activación y sorteo de variantes', () => {
     for (const letter of letters) {
       hoverLetter(letter);
       const tiles = tilesOf(letter);
-      expect(tiles).toHaveLength(2);
-      expect(tiles.map((tile) => tile.getAttribute('data-variant'))).toEqual(['0', '1']);
+      expect(tiles).toHaveLength(3);
+      expect(tiles.map((tile) => tile.getAttribute('data-variant'))).toEqual(['0', '1', '2']);
       for (const tile of tiles) {
         expect(tile.className).toBe('hero__name-tile');
         expect(tile.getAttribute('aria-hidden')).toBe('true');
@@ -421,7 +430,7 @@ describe('Gates de entorno: hover fino, movimiento reducido e híbridos', () => 
 
     hoverLetter(letter);
     expect(letter.hasAttribute('data-active')).toBe(true);
-    expect(tilesOf(letter)).toHaveLength(2);
+    expect(tilesOf(letter)).toHaveLength(3);
   });
 
   it('perder el hover fino retira también los tiles activos y no autoactiva al volver', () => {
@@ -452,11 +461,11 @@ describe('Gates de entorno: hover fino, movimiento reducido e híbridos', () => 
     hoverLetter(letter, 'pen');
     expect(letter.hasAttribute('data-active')).toBe(false);
     // Los tiles ya existen desde la entrada de carga; touch/pen no los retira ni los activa.
-    expect(tilesOf(letter)).toHaveLength(2);
+    expect(tilesOf(letter)).toHaveLength(3);
 
     hoverLetter(letter, 'mouse');
     expect(letter.hasAttribute('data-active')).toBe(true);
-    expect(tilesOf(letter)).toHaveLength(2);
+    expect(tilesOf(letter)).toHaveLength(3);
   });
 });
 
@@ -497,7 +506,7 @@ describe('Cleanup y reinit', () => {
     const first = initName();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     hoverLetter(letter);
-    expect(tilesOf(letter)).toHaveLength(2);
+    expect(tilesOf(letter)).toHaveLength(3);
     first();
 
     const second = initName();
@@ -505,7 +514,7 @@ describe('Cleanup y reinit', () => {
     hoverLetter(letter);
     // Un solo listener vivo por letra: una sola consulta al azar por activación.
     expect(random).toHaveBeenCalledTimes(1);
-    expect(tilesOf(letter)).toHaveLength(2);
+    expect(tilesOf(letter)).toHaveLength(3);
     expect(letter.hasAttribute('data-active')).toBe(true);
 
     // El ciclo completo sigue funcional tras el reinit.
@@ -525,7 +534,7 @@ describe('Entrada automática en la primera vista y en el retorno de foco de la 
 
     for (const letter of letters) {
       expect(letter.hasAttribute('data-active')).toBe(true);
-      expect(tilesOf(letter)).toHaveLength(2);
+      expect(tilesOf(letter)).toHaveLength(3);
     }
 
     // Ninguna letra suelta antes del mínimo posible de sostenido (base sin margen aleatorio).
