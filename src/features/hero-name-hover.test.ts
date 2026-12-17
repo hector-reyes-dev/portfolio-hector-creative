@@ -254,8 +254,9 @@ function touchLeaveLetter(letter: HTMLElement): void {
   );
 }
 
-/** Deja disparar retiros diferidos de letras cruzadas en swipe (setTimeout 0). */
+/** Espera la visibilidad mínima de cruce (100 ms) y dispara salidas diferidas. */
 function flushSwipeExits(): void {
+  vi.advanceTimersByTime(100);
   vi.runOnlyPendingTimers();
 }
 
@@ -850,10 +851,11 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[5]);
-    touchMove(root, 'gap');
-    touchMove(root, letters[6]);
-    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    touchMove(root, 'gap', 95, 10);
+    expect(letters[5].hasAttribute('data-active')).toBe(false);
+    touchMove(root, letters[6], 110, 10);
     expect(letters[6].hasAttribute('data-active')).toBe(true);
+    expect(letters[5].hasAttribute('data-active')).toBe(false);
   });
 
   it('al soltar un swipe inicia la salida suave de la letra bajo el dedo', () => {
@@ -968,7 +970,7 @@ describe('Arrastre táctil entre letras', () => {
     touchMove(root, letters[10], 140, 10);
     flushSwipeExits();
 
-    expect(letters[3].hasAttribute('data-active')).toBe(true);
+    expect(letters[3].hasAttribute('data-active')).toBe(false);
     expect(letters[10].hasAttribute('data-active')).toBe(true);
     for (const skipped of [letters[0], letters[1], letters[2], letters[4], letters[5], letters[6], letters[7], letters[8], letters[9]]) {
       expect(skipped.hasAttribute('data-active')).toBe(false);
@@ -987,10 +989,11 @@ describe('Arrastre táctil entre letras', () => {
     touchDown(letters[10]);
     touchMove(root, letters[8], 120, 10);
     touchMove(root, 'gap', 95, 10);
+    expect(letters[8].hasAttribute('data-active')).toBe(false);
+    expect(letters[10].hasAttribute('data-active')).toBe(false);
     touchMove(root, letters[2], 40, 10);
-    expect(letters[5].hasAttribute('data-active')).toBe(true);
     touchMove(root, letters[0], 10, 10);
-    expect(letters[3].hasAttribute('data-active')).toBe(true);
+    expect(letters[1].hasAttribute('data-active')).toBe(true);
     flushSwipeExits();
     expect(letters[0].hasAttribute('data-active')).toBe(true);
 
@@ -998,15 +1001,16 @@ describe('Arrastre táctil entre letras', () => {
     flushSwipeExits();
     expect(letters[0].hasAttribute('data-active')).toBe(false);
 
-    // Gesto independiente hacia delante con el mismo hueco
+    // Gesto independiente hacia delante con el mismo hueco (sin puente falso tras el hueco)
     touchDown(letters[0]);
     touchMove(root, letters[2], 40, 10);
     touchMove(root, 'gap', 95, 10);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
     touchMove(root, letters[8], 120, 10);
     touchMove(root, letters[10], 140, 10);
-    expect(letters[6].hasAttribute('data-active')).toBe(true);
     flushSwipeExits();
     expect(letters[10].hasAttribute('data-active')).toBe(true);
+    expect(letters[6].hasAttribute('data-active')).toBe(false);
   });
 
   it('un desplazamiento vertical dominante termina el gesto sin iluminar más letras', () => {
@@ -1046,6 +1050,43 @@ describe('Arrastre táctil entre letras', () => {
     );
     flushSwipeExits();
     expect(letters[5].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('touch activa data-touch-select-guard en el h1 y mouse lo retira en híbridos', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+
+    touchDown(letters[1]);
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(true);
+
+    root.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', pointerId: 99 })
+    );
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(false);
+
+    touchEnd(root);
+    expect(root.hasAttribute('data-touch-select-guard')).toBe(false);
+  });
+
+  it('las letras intermedias del barrido se ven al menos 100 ms antes de la salida', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[4], 50, 10);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(99);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+    expect(letters[4].hasAttribute('data-active')).toBe(true);
   });
 
   it('lostpointercapture o fallo de captura no bloquean un segundo gesto', () => {

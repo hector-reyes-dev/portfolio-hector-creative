@@ -60,15 +60,13 @@
   font-size: 56px;
   letter-spacing: -0.035em;
   line-height: .98;
-  /* Táctil: sin lupa ni selección; mouse/híbrido conserva selección del nombre. */
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
 }
-@media (hover: none), (pointer: coarse) {
-  .hero__name {
-    -webkit-user-select: none;
-    user-select: none;
-  }
+/* Solo con touch/pen real (atributo desde JS); el mouse en híbridos conserva selección. */
+.hero__name[data-touch-select-guard] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 .hero__role {
   font-family: var(--font-body);
