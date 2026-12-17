@@ -226,10 +226,11 @@
 }
 
 /* Salvaguardas CSS del hover del nombre: respaldo si la media query cambia
-   antes del cleanup del JS. Bajo touch/puntero grueso o movimiento reducido,
-   las capas quedan invisibles y el texto vuelve al color heredado sin
-   transición. Nunca se activa con `:hover` (un tap híbrido no pega tiles). */
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+   antes del cleanup del JS. Bajo movimiento reducido las capas quedan
+   invisibles y el texto vuelve al color heredado sin transición. En táctil sí
+   se muestran (entrada al cargar y toque en la letra, vía JS). Nunca se activa
+   con `:hover` (un tap híbrido no pega tiles). */
+@media (prefers-reduced-motion: reduce) {
   .hero__name-tile { display: none; }
   .hero__name-letter,
   .hero__name-letter[data-active],

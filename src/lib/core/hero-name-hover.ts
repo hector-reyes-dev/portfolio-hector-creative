@@ -17,6 +17,8 @@ const ENTRANCE_HOLD_JITTER_MS = 500;
 const ENTRANCE_EXIT_MS = 480;
 /** Marca la letra mientras usa la curva de salida suave; el hover normal no la usa. */
 const ENTRANCE_EXIT_ATTR = 'data-entrance-exit';
+/** Cuánto sostiene su tile una letra tocada en pantalla táctil antes de desvanecerse. */
+const TAP_HOLD_MS = 900;
 /** Las tres variantes de tile de cada letra; el sorteo elige entre ellas. */
 const TILE_VARIANTS = ['0', '1', '2'] as const;
 
@@ -144,43 +146,57 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     for (const letter of letterStates.keys()) resetLetter(letter);
   };
 
+  /** Activa una letra con variante al azar y la suelta tras `holdMs` con la curva suave de salida. */
+  const showThenRelease = (letter: HTMLElement, holdMs: () => number): void => {
+    cancelRestore(letter);
+    cancelEntranceExit(letter);
+    ensureTiles(letter);
+    letter.setAttribute(
+      'data-active-variant',
+      String(Math.floor(Math.random() * TILE_VARIANTS.length))
+    );
+    letter.setAttribute('data-active', '');
+
+    const state = letterStates.get(letter);
+    if (!state) return;
+    state.restoreTimer = setTimeout(() => {
+      state.restoreTimer = null;
+      letter.setAttribute(ENTRANCE_EXIT_ATTR, '');
+      letter.removeAttribute('data-active');
+      state.entranceExitTimer = setTimeout(() => {
+        state.entranceExitTimer = null;
+        letter.removeAttribute(ENTRANCE_EXIT_ATTR);
+      }, ENTRANCE_EXIT_MS);
+    }, holdMs());
+  };
+
   /**
    * Muestra las once letras con su tile a la vez —carga inicial o retorno de foco de
-   * la ventana—. Cada letra sostiene su tile un tiempo propio (base + margen aleatorio)
-   * y luego se desvanece por su cuenta con una curva más larga y suave que el fundido
-   * rápido del hover, así el retorno al texto ocurre letra a letra, no de golpe.
+   * la ventana—, también en pantallas táctiles. Cada letra sostiene su tile un tiempo
+   * propio (base + margen aleatorio) y luego se desvanece por su cuenta con una curva
+   * más larga y suave que el fundido rápido del hover, así el retorno al texto ocurre
+   * letra a letra, no de golpe. Solo el movimiento reducido la desactiva.
    */
   const playEntrance = (): void => {
-    if (destroyed || !fineHover.matches || reducedMotion.matches) return;
+    if (destroyed || reducedMotion.matches) return;
     for (const letter of letterStates.keys()) {
-      cancelRestore(letter);
-      cancelEntranceExit(letter);
-      ensureTiles(letter);
-      letter.setAttribute(
-        'data-active-variant',
-        String(Math.floor(Math.random() * TILE_VARIANTS.length))
-      );
-      letter.setAttribute('data-active', '');
-
-      const state = letterStates.get(letter);
-      if (!state) continue;
-      const holdMs = ENTRANCE_HOLD_MS + Math.random() * ENTRANCE_HOLD_JITTER_MS;
-      state.restoreTimer = setTimeout(() => {
-        state.restoreTimer = null;
-        letter.setAttribute(ENTRANCE_EXIT_ATTR, '');
-        letter.removeAttribute('data-active');
-        state.entranceExitTimer = setTimeout(() => {
-          state.entranceExitTimer = null;
-          letter.removeAttribute(ENTRANCE_EXIT_ATTR);
-        }, ENTRANCE_EXIT_MS);
-      }, holdMs);
+      showThenRelease(letter, () => ENTRANCE_HOLD_MS + Math.random() * ENTRANCE_HOLD_JITTER_MS);
     }
+  };
+
+  /** Toque o lápiz sobre una letra: sin hover en táctil, el tap muestra su tile un momento. */
+  const handleTap = (event: PointerEvent): void => {
+    const letter = event.currentTarget;
+    if (!(letter instanceof HTMLElement) || destroyed || reducedMotion.matches) return;
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+    showThenRelease(letter, () => TAP_HOLD_MS);
   };
 
   // `pointerenter` no burbujea: un listener por letra, sin delegación global.
   for (const letter of letterStates.keys()) {
     letter.addEventListener('pointerenter', handleEnter);
     letter.addEventListener('pointerleave', handleLeave);
+    letter.addEventListener('pointerdown', handleTap);
   }
   fineHover.addEventListener('change', handleEnvironmentChange);
   reducedMotion.addEventListener('change', handleEnvironmentChange);
@@ -195,6 +211,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
       for (const letter of letterStates.keys()) {
         letter.removeEventListener('pointerenter', handleEnter);
         letter.removeEventListener('pointerleave', handleLeave);
+        letter.removeEventListener('pointerdown', handleTap);
       }
       fineHover.removeEventListener('change', handleEnvironmentChange);
       reducedMotion.removeEventListener('change', handleEnvironmentChange);
