@@ -61,7 +61,9 @@
   letter-spacing: -0.035em;
   line-height: .98;
   /* Evita selección accidental al arrastrar en táctil sin bloquear scroll ni zoom. */
+  touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .hero__role {

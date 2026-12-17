@@ -168,8 +168,8 @@ function tapLetter(letter: HTMLElement, pointerType = 'touch'): void {
       clientY: 1
     })
   );
-  if (root && pointerType !== 'mouse') {
-    root.dispatchEvent(
+  if (pointerType !== 'mouse') {
+    document.dispatchEvent(
       new PointerEvent('pointerup', {
         bubbles: true,
         pointerType,
@@ -205,9 +205,9 @@ function touchDown(letter: HTMLElement): void {
   );
 }
 
-function touchMove(root: HTMLElement, letter: HTMLElement | null): void {
+function touchMove(_root: HTMLElement, letter: HTMLElement | null): void {
   stubLetterUnderPointer(letter);
-  root.dispatchEvent(
+  document.dispatchEvent(
     new PointerEvent('pointermove', {
       bubbles: true,
       pointerType: 'touch',
@@ -218,8 +218,8 @@ function touchMove(root: HTMLElement, letter: HTMLElement | null): void {
   );
 }
 
-function touchEnd(root: HTMLElement, type: 'pointerup' | 'pointercancel' = 'pointerup'): void {
-  root.dispatchEvent(
+function touchEnd(_root: HTMLElement, type: 'pointerup' | 'pointercancel' = 'pointerup'): void {
+  document.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       pointerType: 'touch',
@@ -881,5 +881,78 @@ describe('Arrastre táctil entre letras', () => {
     touchEnd(root);
     expect(letters[0].hasAttribute('data-active')).toBe(false);
     expect(letters[4].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('un barrido rápido con muestras dispersas rellena las letras intermedias en ambos sentidos', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[3]);
+    touchMove(root, letters[6]);
+    touchMove(root, letters[10]);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+
+    touchMove(root, letters[6]);
+    touchMove(root, letters[3]);
+    touchMove(root, letters[0]);
+    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+  });
+
+  it('salir del título y volver no traza un puente falso entre letras', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[3]);
+    touchMove(root, null);
+    touchMove(root, letters[10]);
+
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    expect(letters[1].hasAttribute('data-active')).toBe(true);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    expect(letters[3].hasAttribute('data-active')).toBe(true);
+    expect(letters[10].hasAttribute('data-active')).toBe(true);
+    for (const skipped of [letters[4], letters[5], letters[6], letters[7], letters[8], letters[9]]) {
+      expect(skipped.hasAttribute('data-active')).toBe(false);
+    }
+  });
+
+  it('lostpointercapture o fallo de captura no bloquean un segundo gesto', () => {
+    const root = mountName();
+    const letters = lettersOf(root);
+    root.setPointerCapture = vi.fn(() => {
+      throw new DOMException('capture failed');
+    });
+    root.releasePointerCapture = vi.fn();
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[2]);
+    root.dispatchEvent(
+      new PointerEvent('lostpointercapture', {
+        bubbles: false,
+        pointerType: 'touch',
+        pointerId: TOUCH_POINTER_ID
+      })
+    );
+    vi.advanceTimersByTime(900);
+
+    enablePointerCapture(root);
+    touchDown(letters[5]);
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    touchEnd(root);
+    vi.advanceTimersByTime(900);
+    expect(letters[5].hasAttribute('data-active')).toBe(false);
   });
 });
