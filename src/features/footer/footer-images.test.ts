@@ -6,7 +6,7 @@
 //
 // Lo que sí es observable aquí es el contrato del que depende ese resultado: la cascada
 // real de src/styles/portfolio/footer-cta.css sobre el arte del footer (ancho declarado,
-// tope, proporción, máscara de orillas y arte por tema) y los PNG de public/assets que ese
+// tope, proporción, máscara de orillas y arte por tema) y los WebP de public/assets que ese
 // contrato referencia. mountFooter() reproduce el marcado que renderiza SiteFooter.astro.
 //
 // Scenario: las imágenes del footer se adaptan a pantallas menores de 1600px
@@ -44,16 +44,23 @@ import { afterEach, describe, expect, it } from 'vitest';
 const FEATURE_DIR = dirname(fileURLToPath(`${import.meta.url}`));
 const FOOTER_STYLES = join(FEATURE_DIR, '../../styles/portfolio/footer-cta.css');
 const ART_FILES = {
-  light: join(FEATURE_DIR, '../../../public/assets/footer_image_light.png'),
-  dark: join(FEATURE_DIR, '../../../public/assets/footer_image_dark.png')
+  light: join(FEATURE_DIR, '../../../public/assets/footer_image_light.webp'),
+  dark: join(FEATURE_DIR, '../../../public/assets/footer_image_dark.webp')
 };
 const ART_MAX_WIDTH = 1600;
 
 type Stop = { position: number; opacity: number };
 
-function readPngSize(file: string): { width: number; height: number } {
-  const png = readFileSync(file);
-  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+/** Tamaño intrínseco de un WebP con pérdida (chunk `VP8 `): 14 bits por lado tras el marcador de keyframe. */
+function readWebpSize(file: string): { width: number; height: number } {
+  const webp = readFileSync(file);
+  if (webp.toString('ascii', 0, 4) !== 'RIFF' || webp.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new Error(`${file} no es un WebP`);
+  }
+  if (webp.toString('ascii', 12, 16) !== 'VP8 ') {
+    throw new Error(`${file}: el harness solo lee WebP con pérdida (chunk "VP8 ")`);
+  }
+  return { width: webp.readUInt16LE(26) & 0x3fff, height: webp.readUInt16LE(28) & 0x3fff };
 }
 
 /** Longitud declarada en CSS resuelta contra el ancho disponible del contenedor. */
@@ -164,7 +171,7 @@ describe('Imágenes del footer', () => {
     expect(effectiveWidth(styles, 1920)).toBe(ART_MAX_WIDTH);
     // El tope vive en el elemento que pinta la imagen, no en el texto del footer,
     // que sí puede ocupar más de 1600px.
-    expect(styles.backgroundImage).toBe('url("/assets/footer_image_light.png")');
+    expect(styles.backgroundImage).toBe('url("/assets/footer_image_light.webp")');
     expect(resolveLimit(getComputedStyle(inner).maxWidth, 1920)).toBeGreaterThan(ART_MAX_WIDTH);
   });
 
@@ -180,10 +187,10 @@ describe('Imágenes del footer', () => {
     for (const viewport of [2560, 3440]) {
       expect(renderedSize(styles, viewport, ratio)).toEqual(maxed);
     }
-    // La proporción declarada es la real de los PNG, y en el tope el alto renderizado sale
+    // La proporción declarada es la real de los WebP, y en el tope el alto renderizado sale
     // de esa proporción: el arte no se estira ni se recorta.
     for (const file of [ART_FILES.light, ART_FILES.dark]) {
-      const png = readPngSize(file);
+      const png = readWebpSize(file);
       expect(ratio).toBeCloseTo(png.width / png.height, 5);
       expect(maxed.height).toBeCloseTo((png.height * ART_MAX_WIDTH) / png.width, 5);
     }
@@ -213,7 +220,7 @@ describe('Imágenes del footer', () => {
     expect(firstOpaque.position).toBeLessThanOrEqual(50);
     expect(lastOpaque.position).toBeGreaterThanOrEqual(50);
     // Cada tema pinta su propio arte, así que la orilla se funde con su fondo.
-    expect(getComputedStyle(art).backgroundImage).toBe('url("/assets/footer_image_light.png")');
-    expect(getComputedStyle(mountFooter('dark').art).backgroundImage).toBe('url("/assets/footer_image_dark.png")');
+    expect(getComputedStyle(art).backgroundImage).toBe('url("/assets/footer_image_light.webp")');
+    expect(getComputedStyle(mountFooter('dark').art).backgroundImage).toBe('url("/assets/footer_image_dark.webp")');
   });
 });

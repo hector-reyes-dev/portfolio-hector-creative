@@ -2232,7 +2232,7 @@ describe('Contratos observables del refactor de complejidad', () => {
 
     // Ni el arte del pie ni las sombras se sustituyen por el nuevo color.
     expect(elementDeclarations([FOOTER_STYLESHEET], '.footer__art', 'dark').get('background-image'), 'arte dark').toBe(
-      'url("/assets/footer_image_dark.png")'
+      'url("/assets/footer_image_dark.webp")'
     );
     expect(tokens.get('--app-shadow-card')?.replace(/\s+/g, ''), 'sombra de tarjeta').toBe(
       THEME_VALUES.dark['--app-shadow-card'].replace(/\s+/g, '')
@@ -2256,7 +2256,7 @@ describe('Contratos observables del refactor de complejidad', () => {
     // El arte del pie sigue siendo el de cada tema: el nuevo fondo no lo sustituye.
     (['light', 'dark'] as const).forEach((theme) => {
       expect(elementDeclarations([FOOTER_STYLESHEET], '.footer__art', theme).get('background-image'), theme).toBe(
-        theme === 'light' ? 'url("/assets/footer_image_light.png")' : 'url("/assets/footer_image_dark.png")'
+        theme === 'light' ? 'url("/assets/footer_image_light.webp")' : 'url("/assets/footer_image_dark.webp")'
       );
     });
   });
