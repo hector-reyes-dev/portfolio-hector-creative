@@ -634,7 +634,7 @@ async function mountPortrait({
       >
         <img
           class="hero-portrait__image"
-          src="/assets/branding/hector-reyes.png"
+          src="/assets/branding/hector-reyes.webp"
           alt="Fotografía de Héctor Reyes"
           width="500"
           height="500"
