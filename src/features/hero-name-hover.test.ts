@@ -155,9 +155,79 @@ function hoverLetter(letter: HTMLElement, pointerType = 'mouse'): void {
   letter.dispatchEvent(pointerEvent('pointerenter', pointerType));
 }
 
-/** Toque o lápiz: en táctil no hay hover, la letra se activa con `pointerdown`. */
+/** Toque o lápiz: en táctil no hay hover; un tap real también suelta el puntero. */
 function tapLetter(letter: HTMLElement, pointerType = 'touch'): void {
-  letter.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+  const root = letter.closest<HTMLElement>('[data-hero-name]');
+  const pointerId = 1;
+  letter.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerType,
+      pointerId,
+      clientX: 1,
+      clientY: 1
+    })
+  );
+  if (root && pointerType !== 'mouse') {
+    root.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        pointerType,
+        pointerId,
+        clientX: 1,
+        clientY: 1
+      })
+    );
+  }
+}
+
+/** Arrastre táctil: requiere `elementFromPoint` mockeado vía `stubLetterUnderPointer`. */
+const TOUCH_POINTER_ID = 7;
+
+function stubLetterUnderPointer(letter: HTMLElement | null): void {
+  document.elementFromPoint = vi.fn(() => letter) as typeof document.elementFromPoint;
+}
+
+function enablePointerCapture(root: HTMLElement): void {
+  root.setPointerCapture = vi.fn();
+  root.releasePointerCapture = vi.fn();
+}
+
+function touchDown(letter: HTMLElement): void {
+  letter.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerType: 'touch',
+      pointerId: TOUCH_POINTER_ID,
+      clientX: 10,
+      clientY: 10
+    })
+  );
+}
+
+function touchMove(root: HTMLElement, letter: HTMLElement | null): void {
+  stubLetterUnderPointer(letter);
+  root.dispatchEvent(
+    new PointerEvent('pointermove', {
+      bubbles: true,
+      pointerType: 'touch',
+      pointerId: TOUCH_POINTER_ID,
+      clientX: 20,
+      clientY: 10
+    })
+  );
+}
+
+function touchEnd(root: HTMLElement, type: 'pointerup' | 'pointercancel' = 'pointerup'): void {
+  root.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      pointerType: 'touch',
+      pointerId: TOUCH_POINTER_ID,
+      clientX: 20,
+      clientY: 10
+    })
+  );
 }
 
 function leaveLetter(letter: HTMLElement, pointerType = 'mouse'): void {
@@ -685,4 +755,131 @@ describe('Entrada automática en la primera vista y en el retorno de foco de la 
     expect(tilesOf(letter)).toHaveLength(0);
   });
 
+});
+
+describe('Arrastre táctil entre letras', () => {
+  beforeEach(() => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
+  });
+
+  it('al deslizar en ambos sentidos activa cada letra recorrida sin re-sortear al permanecer', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[1]);
+    touchMove(root, letters[2]);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    expect(letters[1].hasAttribute('data-active')).toBe(true);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    expect(random).toHaveBeenCalledTimes(3);
+
+    const variantWhileHovering = letters[2].getAttribute('data-active-variant');
+    touchMove(root, letters[2]);
+    touchMove(root, letters[2]);
+    expect(letters[2].getAttribute('data-active-variant')).toBe(variantWhileHovering);
+    expect(random).toHaveBeenCalledTimes(3);
+
+    touchMove(root, letters[1]);
+    touchMove(root, letters[0]);
+    expect(letters[1].hasAttribute('data-active')).toBe(true);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    expect(random).toHaveBeenCalledTimes(3);
+  });
+
+  it('cruzar el espacio entre nombre y apellido permite continuar el recorrido', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[5]);
+    touchMove(root, null);
+    touchMove(root, letters[6]);
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    expect(letters[6].hasAttribute('data-active')).toBe(true);
+  });
+
+  it('al soltar termina el seguimiento y las letras activas se retiran tras 900 ms', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    touchMove(root, letters[3]);
+    touchEnd(root);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    expect(letters[3].hasAttribute('data-active')).toBe(true);
+
+    vi.advanceTimersByTime(900);
+    expect(letters[0].hasAttribute('data-active')).toBe(false);
+    expect(letters[3].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('pointercancel se comporta como pointerup y el siguiente gesto funciona', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[4]);
+    touchMove(root, letters[7]);
+    touchEnd(root, 'pointercancel');
+    vi.advanceTimersByTime(900);
+    expect(letters[4].hasAttribute('data-active')).toBe(false);
+    expect(letters[7].hasAttribute('data-active')).toBe(false);
+
+    tapLetter(letters[2]);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('un arrastre largo no reinicia el retiro del tap durante el movimiento', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    touchDown(letters[0]);
+    vi.advanceTimersByTime(500);
+    touchMove(root, letters[8]);
+    vi.advanceTimersByTime(500);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    expect(letters[8].hasAttribute('data-active')).toBe(true);
+
+    touchEnd(root);
+    vi.advanceTimersByTime(899);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(letters[0].hasAttribute('data-active')).toBe(false);
+    expect(letters[8].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('con movimiento reducido el arrastre táctil no activa letras', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: true });
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+
+    touchDown(letters[0]);
+    touchMove(root, letters[4]);
+    touchEnd(root);
+    expect(letters[0].hasAttribute('data-active')).toBe(false);
+    expect(letters[4].hasAttribute('data-active')).toBe(false);
+  });
 });

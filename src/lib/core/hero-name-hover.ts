@@ -58,6 +58,12 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   const fineHover = window.matchMedia(FINE_HOVER_QUERY);
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
   let destroyed = false;
+  /** Puntero táctil/lápiz en seguimiento sobre el nombre; null si no hay gesto activo. */
+  let touchPointerId: number | null = null;
+  /** True tras el primer `pointermove` del gesto: las letras activas ya no sueltan por tap suelto. */
+  let touchDragMode = false;
+  /** Letras activadas en el gesto táctil en curso (evita re-sortear al permanecer encima). */
+  const touchGestureLetters = new Set<HTMLElement>();
 
   const cancelRestore = (letter: HTMLElement): void => {
     const state = letterStates.get(letter);
@@ -142,8 +148,62 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   const handleEnvironmentChange = (): void => {
     // Volver a un entorno válido no autoactiva ninguna letra: exige un nuevo pointerenter.
+    clearTouchGesture();
     if (fineHover.matches && !reducedMotion.matches) return;
     for (const letter of letterStates.keys()) resetLetter(letter);
+  };
+
+  /** Retiro tras `holdMs` con curva suave; no re-sortea ni exige que la letra estuviera inactiva. */
+  const scheduleTouchRelease = (letter: HTMLElement, holdMs: number): void => {
+    cancelRestore(letter);
+    const state = letterStates.get(letter);
+    if (!state || !letter.hasAttribute('data-active')) return;
+    state.restoreTimer = setTimeout(() => {
+      state.restoreTimer = null;
+      letter.setAttribute(ENTRANCE_EXIT_ATTR, '');
+      letter.removeAttribute('data-active');
+      state.entranceExitTimer = setTimeout(() => {
+        state.entranceExitTimer = null;
+        letter.removeAttribute(ENTRANCE_EXIT_ATTR);
+      }, ENTRANCE_EXIT_MS);
+    }, holdMs);
+  };
+
+  const letterAtPoint = (clientX: number, clientY: number): HTMLElement | null => {
+    const hit = document.elementFromPoint(clientX, clientY);
+    if (!(hit instanceof Element)) return null;
+    const letter = hit.closest('[data-hero-name-letter]');
+    return letter instanceof HTMLElement && root.contains(letter) ? letter : null;
+  };
+
+  const clearTouchGesture = (): void => {
+    if (touchPointerId !== null && typeof root.releasePointerCapture === 'function') {
+      try {
+        root.releasePointerCapture(touchPointerId);
+      } catch {
+        // El puntero ya pudo soltarse antes del release explícito.
+      }
+    }
+    touchPointerId = null;
+    touchDragMode = false;
+    touchGestureLetters.clear();
+  };
+
+  /** Activa una letra táctil sin re-sortear si ya participó en este gesto. */
+  const activateTouchLetter = (letter: HTMLElement): void => {
+    if (destroyed || reducedMotion.matches) return;
+    if (touchGestureLetters.has(letter) && letter.hasAttribute('data-active')) return;
+    cancelRestore(letter);
+    cancelEntranceExit(letter);
+    ensureTiles(letter);
+    if (!letter.hasAttribute('data-active')) {
+      letter.setAttribute(
+        'data-active-variant',
+        String(Math.floor(Math.random() * TILE_VARIANTS.length))
+      );
+      letter.setAttribute('data-active', '');
+    }
+    touchGestureLetters.add(letter);
   };
 
   /** Activa una letra con variante al azar y la suelta tras `holdMs` con la curva suave de salida. */
@@ -184,12 +244,42 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     }
   };
 
-  /** Toque o lápiz sobre una letra: sin hover en táctil, el tap muestra su tile un momento. */
+  /** Toque o lápiz: tap individual o inicio de arrastre que sigue el dedo entre letras. */
   const handleTap = (event: PointerEvent): void => {
     const letter = event.currentTarget;
     if (!(letter instanceof HTMLElement) || destroyed || reducedMotion.matches) return;
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
-    showThenRelease(letter, () => TAP_HOLD_MS);
+    if (touchPointerId !== null) return;
+    touchPointerId = event.pointerId;
+    touchDragMode = false;
+    touchGestureLetters.clear();
+    activateTouchLetter(letter);
+    scheduleTouchRelease(letter, TAP_HOLD_MS);
+    if (typeof root.setPointerCapture === 'function') root.setPointerCapture(event.pointerId);
+  };
+
+  const handleTouchMove = (event: PointerEvent): void => {
+    if (touchPointerId === null || event.pointerId !== touchPointerId) return;
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+    if (!touchDragMode) {
+      touchDragMode = true;
+      for (const touched of touchGestureLetters) {
+        cancelRestore(touched);
+        cancelEntranceExit(touched);
+      }
+    }
+    const over = letterAtPoint(event.clientX, event.clientY);
+    if (over) activateTouchLetter(over);
+  };
+
+  const finishTouchGesture = (event: PointerEvent): void => {
+    if (touchPointerId === null || event.pointerId !== touchPointerId) return;
+    if (touchDragMode) {
+      for (const touched of touchGestureLetters) {
+        if (touched.hasAttribute('data-active')) scheduleTouchRelease(touched, TAP_HOLD_MS);
+      }
+    }
+    clearTouchGesture();
   };
 
   // `pointerenter` no burbujea: un listener por letra, sin delegación global.
@@ -198,6 +288,9 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     letter.addEventListener('pointerleave', handleLeave);
     letter.addEventListener('pointerdown', handleTap);
   }
+  root.addEventListener('pointermove', handleTouchMove);
+  root.addEventListener('pointerup', finishTouchGesture);
+  root.addEventListener('pointercancel', finishTouchGesture);
   fineHover.addEventListener('change', handleEnvironmentChange);
   reducedMotion.addEventListener('change', handleEnvironmentChange);
 
@@ -208,11 +301,15 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
       if (destroyed) return;
       destroyed = true;
       for (const letter of letterStates.keys()) resetLetter(letter);
+      clearTouchGesture();
       for (const letter of letterStates.keys()) {
         letter.removeEventListener('pointerenter', handleEnter);
         letter.removeEventListener('pointerleave', handleLeave);
         letter.removeEventListener('pointerdown', handleTap);
       }
+      root.removeEventListener('pointermove', handleTouchMove);
+      root.removeEventListener('pointerup', finishTouchGesture);
+      root.removeEventListener('pointercancel', finishTouchGesture);
       fineHover.removeEventListener('change', handleEnvironmentChange);
       reducedMotion.removeEventListener('change', handleEnvironmentChange);
       controllers.delete(root);

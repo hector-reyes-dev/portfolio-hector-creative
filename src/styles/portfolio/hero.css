@@ -56,7 +56,14 @@
   object-position: center 28%;
   box-shadow: var(--shadow-sm);
 }
-.hero__name { font-size: 56px; letter-spacing: -0.035em; line-height: .98; }
+.hero__name {
+  font-size: 56px;
+  letter-spacing: -0.035em;
+  line-height: .98;
+  /* Evita selección accidental al arrastrar en táctil sin bloquear scroll ni zoom. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
 .hero__role {
   font-family: var(--font-body);
   font-style: normal;
