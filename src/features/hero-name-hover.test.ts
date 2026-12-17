@@ -1014,7 +1014,7 @@ describe('Arrastre táctil entre letras', () => {
     }
   });
 
-  it('ida y vuelta H→s→H en un solo gesto activa las once letras, incluida la r al regresar', () => {
+  it('ida y vuelta letra a letra cruzando hueco reactiva 05 al regresar', () => {
     const root = mountName();
     enablePointerCapture(root);
     const letters = lettersOf(root);
@@ -1022,18 +1022,33 @@ describe('Arrastre táctil entre letras', () => {
     vi.advanceTimersByTime(1200);
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
-    const ledger = createActiveLetterLedger(letters);
-    touchDown(letters[0]);
-    ledger.record();
-    touchMove(root, letters[10], 140, 10);
-    ledger.record();
-    touchMove(root, 'gap', 95, 10);
-    ledger.record();
-    touchMove(root, letters[0], 10, 10);
-    ledger.record();
+    const stepTo = (index: number, clientX: number): void => {
+      touchMove(root, letters[index], clientX, 10);
+      expect(letters[index].hasAttribute('data-active')).toBe(true);
+    };
 
-    expect(ledger.seen.size).toBe(letters.length);
-    expect(ledger.seen.has(letters[5])).toBe(true);
+    // Un solo pointerdown: 00→01→02→03→04→05→gap→06→…→10, luego inverso cruzando gap.
+    touchDown(letters[0]);
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    for (const [i, idx] of [1, 2, 3, 4, 5].entries()) {
+      stepTo(idx, 22 + i * 8);
+    }
+    touchMove(root, 'gap', 95, 10);
+    expect(letters[5].hasAttribute('data-active')).toBe(false);
+    for (const [i, idx] of [6, 7, 8, 9, 10].entries()) {
+      stepTo(idx, 112 + i * 8);
+    }
+    for (const [i, idx] of [9, 8, 7, 6].entries()) {
+      stepTo(idx, 148 - i * 8);
+    }
+    touchMove(root, 'gap', 95, 10);
+    expect(letters[6].hasAttribute('data-active')).toBe(false);
+    // La 05 debe encenderse como destino en la vuelta, no por una ida directa 00→10.
+    stepTo(5, 68);
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    for (const [i, idx] of [4, 3, 2, 1, 0].entries()) {
+      stepTo(idx, 58 - i * 8);
+    }
   });
 
   it('r → hueco → r en un solo gesto vuelve a activar la 05 como destino', () => {
@@ -1051,7 +1066,7 @@ describe('Arrastre táctil entre letras', () => {
     expect(letters[5].hasAttribute('data-active')).toBe(true);
   });
 
-  it('salir del título permite reentrar sin puente ni veto permanente de la letra', () => {
+  it('salir del título permite reentrar en la misma letra sin puente ni letras no cruzadas', () => {
     const root = mountName();
     enablePointerCapture(root);
     const letters = lettersOf(root);
@@ -1059,25 +1074,16 @@ describe('Arrastre táctil entre letras', () => {
     vi.advanceTimersByTime(1200);
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
-    const ledger = createActiveLetterLedger(letters);
-    touchDown(letters[0]);
-    ledger.record();
-    touchMove(root, letters[3], 50, 10);
-    ledger.record();
+    touchDown(letters[3]);
+    expect(letters[3].hasAttribute('data-active')).toBe(true);
     flushSwipeExits();
     touchMove(root, null, 200, 200);
-    ledger.record();
-    touchMove(root, letters[5], 50, 10);
-    ledger.record();
-    expect(letters[10].hasAttribute('data-active')).toBe(false);
-    expect(letters[5].hasAttribute('data-active')).toBe(true);
-    touchMove(root, letters[0], 10, 10);
-    ledger.record();
-    flushSwipeExits();
-
-    expect(ledger.seen.has(letters[5])).toBe(true);
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
-    expect(letters[10].hasAttribute('data-active')).toBe(false);
+    expect(letters[3].hasAttribute('data-active')).toBe(false);
+    touchMove(root, letters[3], 50, 10);
+    expect(letters[3].hasAttribute('data-active')).toBe(true);
+    for (const skipped of [letters[0], letters[1], letters[2], letters[10]]) {
+      expect(skipped.hasAttribute('data-active')).toBe(false);
+    }
   });
 
   it('pointerdown en el espacio interno activa data-touch-select-guard sin bloquear mouse', () => {
