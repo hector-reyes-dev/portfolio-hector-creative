@@ -79,8 +79,11 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   let lastTouchLetter: HTMLElement | null = null;
   /** Letra bajo el dedo durante un swipe; las demás van saliendo con ENTRANCE_EXIT_MS. */
   let touchActiveLetter: HTMLElement | null = null;
-  /** Letras retiradas al hueco o fuera del título: no se reactivan al interpolar. */
-  const swipeRetiredLetters = new Set<HTMLElement>();
+  /**
+   * Origen apagado al entrar en hueco interno: se omite solo en la siguiente interpolación
+   * (como origen intermedio), pero puede volver a encenderse como destino.
+   */
+  let gapExcludedLetter: HTMLElement | null = null;
 
   const setTouchSelectGuard = (): void => {
     root.setAttribute(TOUCH_SELECT_GUARD_ATTR, '');
@@ -90,8 +93,47 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     root.removeAttribute(TOUCH_SELECT_GUARD_ATTR);
   };
 
-  const handleMousePointerDown = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse') clearTouchSelectGuard();
+  const captureTouchPointer = (pointerId: number): void => {
+    if (typeof root.setPointerCapture !== 'function') return;
+    try {
+      root.setPointerCapture(pointerId);
+    } catch {
+      // Sin captura el seguimiento sigue vía listeners de document.
+    }
+  };
+
+  const beginTouchGesture = (event: PointerEvent, initialLetter: HTMLElement | null): void => {
+    touchPointerId = event.pointerId;
+    touchSwipeMode = false;
+    touchStartX = event.clientX;
+    touchStartY = event.clientY;
+    touchGestureLetters.clear();
+    gapExcludedLetter = null;
+    setTouchSelectGuard();
+    bindDocumentTouchListeners();
+    captureTouchPointer(event.pointerId);
+    if (reducedMotion.matches) return;
+    if (initialLetter) {
+      lastTouchLetter = initialLetter;
+      touchActiveLetter = initialLetter;
+      activateTouchLetter(initialLetter);
+      return;
+    }
+    lastTouchLetter = null;
+    touchActiveLetter = null;
+  };
+
+  const handleRootPointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') {
+      clearTouchSelectGuard();
+      return;
+    }
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+    if (touchPointerId !== null) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('[data-hero-name-letter]')) return;
+    if (!(target instanceof Node) || !root.contains(target)) return;
+    beginTouchGesture(event, null);
   };
 
   const cancelRestore = (letter: HTMLElement): void => {
@@ -224,7 +266,6 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
 
   const activateTouchLetter = (letter: HTMLElement): void => {
     if (destroyed || reducedMotion.matches) return;
-    if (swipeRetiredLetters.has(letter)) return;
     if (touchGestureLetters.has(letter) && letter.hasAttribute('data-active')) return;
     cancelRestore(letter);
     cancelSwipeExit(letter);
@@ -270,7 +311,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   const leaveTouchInternalGap = (): void => {
     if (!touchActiveLetter) return;
     const leaving = touchActiveLetter;
-    swipeRetiredLetters.add(leaving);
+    gapExcludedLetter = leaving;
     touchActiveLetter = null;
     cancelSwipeExit(leaving);
     releaseTouchLetterNow(leaving);
@@ -280,15 +321,19 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
   const leaveTouchTitle = (): void => {
     if (touchActiveLetter) {
       const leaving = touchActiveLetter;
-      swipeRetiredLetters.add(leaving);
       cancelSwipeExit(leaving);
       releaseTouchLetterNow(leaving);
     }
     touchActiveLetter = null;
     lastTouchLetter = null;
+    gapExcludedLetter = null;
   };
 
-  const activateLetterRange = (fromIdx: number, toIdx: number): void => {
+  const activateLetterRange = (
+    fromIdx: number,
+    toIdx: number,
+    rangeExclude: HTMLElement | null = null
+  ): void => {
     const fromLetter = letters[fromIdx];
     const toLetter = letters[toIdx];
     if (!fromLetter || !toLetter) return;
@@ -301,7 +346,11 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     }
     const start = Math.min(fromIdx, toIdx);
     const end = Math.max(fromIdx, toIdx);
-    for (let i = start; i <= end; i++) activateTouchLetter(letters[i]);
+    for (let i = start; i <= end; i++) {
+      const letter = letters[i];
+      if (rangeExclude && letter === rangeExclude && letter !== toLetter) continue;
+      activateTouchLetter(letter);
+    }
     touchActiveLetter = toLetter;
     for (let i = start; i <= end; i++) {
       if (letters[i] !== toLetter) {
@@ -323,7 +372,11 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     if (lastTouchLetter) {
       const fromIdx = letterIndex(lastTouchLetter);
       const toIdx = letterIndex(sample);
-      if (fromIdx !== -1 && toIdx !== -1) activateLetterRange(fromIdx, toIdx);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        const rangeExclude = gapExcludedLetter;
+        gapExcludedLetter = null;
+        activateLetterRange(fromIdx, toIdx, rangeExclude);
+      }
     } else {
       const previous = touchActiveLetter;
       activateTouchLetter(sample);
@@ -370,7 +423,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     touchPointerId = null;
     touchSwipeMode = false;
     touchGestureLetters.clear();
-    swipeRetiredLetters.clear();
+    gapExcludedLetter = null;
     lastTouchLetter = null;
     touchActiveLetter = null;
     clearTouchSelectGuard();
@@ -500,36 +553,10 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
     if (!(letter instanceof HTMLElement) || destroyed) return;
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     if (touchPointerId !== null) return;
-    touchPointerId = event.pointerId;
-    touchSwipeMode = false;
-    touchStartX = event.clientX;
-    touchStartY = event.clientY;
-    touchGestureLetters.clear();
-    setTouchSelectGuard();
-    bindDocumentTouchListeners();
-    if (reducedMotion.matches) {
-      if (typeof root.setPointerCapture === 'function') {
-        try {
-          root.setPointerCapture(event.pointerId);
-        } catch {
-          // Sin captura el seguimiento sigue vía listeners de document.
-        }
-      }
-      return;
-    }
-    lastTouchLetter = letter;
-    touchActiveLetter = letter;
-    activateTouchLetter(letter);
-    if (typeof root.setPointerCapture === 'function') {
-      try {
-        root.setPointerCapture(event.pointerId);
-      } catch {
-        // Sin captura el seguimiento sigue vía listeners de document.
-      }
-    }
+    beginTouchGesture(event, letter);
   };
 
-  root.addEventListener('pointerdown', handleMousePointerDown);
+  root.addEventListener('pointerdown', handleRootPointerDown);
   for (const letter of letterStates.keys()) {
     letter.addEventListener('pointerenter', handleEnter);
     letter.addEventListener('pointerleave', handleLeave);
@@ -546,7 +573,7 @@ function createController(root: HTMLElement, letters: HTMLElement[]): NameHoverC
       destroyed = true;
       for (const letter of letterStates.keys()) resetLetter(letter);
       clearTouchGesture();
-      root.removeEventListener('pointerdown', handleMousePointerDown);
+      root.removeEventListener('pointerdown', handleRootPointerDown);
       clearTouchSelectGuard();
       for (const letter of letterStates.keys()) {
         letter.removeEventListener('pointerenter', handleEnter);
