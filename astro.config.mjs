@@ -7,6 +7,10 @@ export default defineConfig({
   site: resolveSiteUrl(),
   srcDir: './src',
   integrations: [sitemap()],
+  // Una sola hoja de ~11 KB: en línea evita la petición que bloquea el primer render.
+  build: {
+    inlineStylesheets: 'always'
+  },
   vite: {
     plugins: [tailwindcss()]
   }
