@@ -196,41 +196,67 @@ function enablePointerCapture(root: HTMLElement): void {
   root.releasePointerCapture = vi.fn();
 }
 
-function touchDown(letter: HTMLElement): void {
+function touchDown(letter: HTMLElement, clientX = 10, clientY = 10): void {
   letter.dispatchEvent(
     new PointerEvent('pointerdown', {
       bubbles: true,
       pointerType: 'touch',
       pointerId: TOUCH_POINTER_ID,
-      clientX: 10,
-      clientY: 10
+      clientX,
+      clientY
     })
   );
 }
 
-function touchMove(root: HTMLElement, hit: HTMLElement | 'gap' | null): void {
+function touchMove(
+  root: HTMLElement,
+  hit: HTMLElement | 'gap' | null,
+  clientX = 30,
+  clientY = 10
+): void {
   stubTouchHit(root, hit);
   document.dispatchEvent(
     new PointerEvent('pointermove', {
       bubbles: true,
       pointerType: 'touch',
       pointerId: TOUCH_POINTER_ID,
-      clientX: 20,
-      clientY: 10
+      clientX,
+      clientY
     })
   );
 }
 
-function touchEnd(_root: HTMLElement, type: 'pointerup' | 'pointercancel' = 'pointerup'): void {
+function touchEnd(
+  _root: HTMLElement,
+  type: 'pointerup' | 'pointercancel' = 'pointerup',
+  clientX = 30,
+  clientY = 10
+): void {
   document.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       pointerType: 'touch',
       pointerId: TOUCH_POINTER_ID,
-      clientX: 20,
-      clientY: 10
+      clientX,
+      clientY
     })
   );
+}
+
+/** Chrome: tras `setPointerCapture` en el h1, la letra recibe `pointerleave` táctil. */
+function touchLeaveLetter(letter: HTMLElement): void {
+  letter.dispatchEvent(
+    new PointerEvent('pointerleave', {
+      bubbles: false,
+      pointerType: 'touch',
+      pointerId: TOUCH_POINTER_ID
+    })
+  );
+}
+
+/** Deja disparar retiros diferidos de letras cruzadas en swipe (setTimeout 0). */
+function flushSwipeExits(): void {
+  vi.runOnlyPendingTimers();
 }
 
 function leaveLetter(letter: HTMLElement, pointerType = 'mouse'): void {
@@ -732,6 +758,28 @@ describe('Entrada automática en la primera vista y en el retorno de foco de la 
     expect(letters[2].hasAttribute('data-entrance-exit')).toBe(true);
   });
 
+  it('pointerleave táctil tras captura no acorta el tap a 180 ms', () => {
+    media = installMatchMedia({ [FINE_HOVER_QUERY]: false, [REDUCED_MOTION_QUERY]: false });
+    const root = mountName();
+    enablePointerCapture(root);
+    const letter = lettersOf(root)[2];
+    initName();
+    vi.advanceTimersByTime(1200);
+
+    touchDown(letter, 10, 10);
+    touchLeaveLetter(letter);
+    vi.advanceTimersByTime(250);
+    expect(letter.hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(550);
+    expect(letter.hasAttribute('data-active')).toBe(true);
+    touchEnd(root, 'pointerup', 10, 10);
+    vi.advanceTimersByTime(800);
+    expect(letter.hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(letter.hasAttribute('data-active')).toBe(false);
+    expect(letter.hasAttribute('data-entrance-exit')).toBe(true);
+  });
+
   it('un segundo toque reinicia el tiempo de la imagen y el mouse no usa pointerdown', () => {
     const letters = lettersOf(mountName());
     initName();
@@ -740,7 +788,7 @@ describe('Entrada automática en la primera vista y en el retorno de foco de la 
     tapLetter(letters[2]);
     vi.advanceTimersByTime(600);
     tapLetter(letters[2]);
-    vi.advanceTimersByTime(600); // 1200 desde el primero, 600 desde el segundo
+    vi.advanceTimersByTime(600);
     expect(letters[2].hasAttribute('data-active')).toBe(true);
     vi.advanceTimersByTime(300);
     expect(letters[2].hasAttribute('data-active')).toBe(false);
@@ -774,24 +822,23 @@ describe('Arrastre táctil entre letras', () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[0]);
-    touchMove(root, letters[1]);
-    touchMove(root, letters[2]);
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[1], 40, 10);
     expect(letters[1].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[2], 70, 10);
     expect(letters[2].hasAttribute('data-active')).toBe(true);
     expect(random).toHaveBeenCalledTimes(3);
+    flushSwipeExits();
+    expect(letters[0].hasAttribute('data-active')).toBe(false);
 
     const variantWhileHovering = letters[2].getAttribute('data-active-variant');
-    touchMove(root, letters[2]);
-    touchMove(root, letters[2]);
+    touchMove(root, letters[2], 70, 10);
     expect(letters[2].getAttribute('data-active-variant')).toBe(variantWhileHovering);
     expect(random).toHaveBeenCalledTimes(3);
 
-    touchMove(root, letters[1]);
-    touchMove(root, letters[0]);
-    expect(letters[1].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[0], 20, 10);
+    flushSwipeExits();
     expect(letters[0].hasAttribute('data-active')).toBe(true);
-    expect(random).toHaveBeenCalledTimes(3);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
   });
 
   it('cruzar el espacio entre nombre y apellido permite continuar el recorrido', () => {
@@ -809,7 +856,7 @@ describe('Arrastre táctil entre letras', () => {
     expect(letters[6].hasAttribute('data-active')).toBe(true);
   });
 
-  it('al soltar termina el seguimiento y las letras activas se retiran tras 900 ms', () => {
+  it('al soltar un swipe inicia la salida suave de la letra bajo el dedo', () => {
     const root = mountName();
     enablePointerCapture(root);
     const letters = lettersOf(root);
@@ -818,14 +865,11 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[0]);
-    touchMove(root, letters[3]);
+    touchMove(root, letters[3], 50, 10);
+    flushSwipeExits();
     touchEnd(root);
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
-    expect(letters[3].hasAttribute('data-active')).toBe(true);
-
-    vi.advanceTimersByTime(900);
-    expect(letters[0].hasAttribute('data-active')).toBe(false);
     expect(letters[3].hasAttribute('data-active')).toBe(false);
+    expect(letters[3].hasAttribute('data-entrance-exit')).toBe(true);
   });
 
   it('pointercancel se comporta como pointerup y el siguiente gesto funciona', () => {
@@ -837,10 +881,10 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[4]);
-    touchMove(root, letters[7]);
+    touchMove(root, letters[7], 50, 10);
+    flushSwipeExits();
     touchEnd(root, 'pointercancel');
-    vi.advanceTimersByTime(900);
-    expect(letters[4].hasAttribute('data-active')).toBe(false);
+    flushSwipeExits();
     expect(letters[7].hasAttribute('data-active')).toBe(false);
 
     tapLetter(letters[2]);
@@ -849,7 +893,7 @@ describe('Arrastre táctil entre letras', () => {
     expect(letters[2].hasAttribute('data-active')).toBe(false);
   });
 
-  it('un arrastre largo no reinicia el retiro del tap durante el movimiento', () => {
+  it('pointerleave táctil durante el swipe no cancela la letra actual con 180 ms', () => {
     const root = mountName();
     enablePointerCapture(root);
     const letters = lettersOf(root);
@@ -859,16 +903,12 @@ describe('Arrastre táctil entre letras', () => {
 
     touchDown(letters[0]);
     vi.advanceTimersByTime(500);
-    touchMove(root, letters[8]);
+    touchMove(root, letters[8], 80, 10);
+    touchLeaveLetter(letters[8]);
     vi.advanceTimersByTime(500);
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
     expect(letters[8].hasAttribute('data-active')).toBe(true);
-
-    touchEnd(root);
-    vi.advanceTimersByTime(899);
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
-    vi.advanceTimersByTime(1);
-    expect(letters[0].hasAttribute('data-active')).toBe(false);
+    touchEnd(root, 'pointerup', 80, 10);
+    flushSwipeExits();
     expect(letters[8].hasAttribute('data-active')).toBe(false);
   });
 
@@ -895,15 +935,22 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[0]);
-    touchMove(root, letters[3]);
-    touchMove(root, letters[6]);
-    touchMove(root, letters[10]);
-    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[3], 40, 10);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[6], 80, 10);
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[10], 140, 10);
+    expect(letters[9].hasAttribute('data-active')).toBe(true);
+    flushSwipeExits();
+    expect(letters[10].hasAttribute('data-active')).toBe(true);
 
-    touchMove(root, letters[6]);
-    touchMove(root, letters[3]);
-    touchMove(root, letters[0]);
-    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[6], 80, 10);
+    expect(letters[7].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[3], 40, 10);
+    expect(letters[4].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[0], 10, 10);
+    flushSwipeExits();
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
   });
 
   it('salir del título y volver no traza un puente falso entre letras', () => {
@@ -915,16 +962,15 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[0]);
-    touchMove(root, letters[3]);
-    touchMove(root, null);
-    touchMove(root, letters[10]);
+    touchMove(root, letters[3], 50, 10);
+    flushSwipeExits();
+    touchMove(root, null, 200, 200);
+    touchMove(root, letters[10], 140, 10);
+    flushSwipeExits();
 
-    expect(letters[0].hasAttribute('data-active')).toBe(true);
-    expect(letters[1].hasAttribute('data-active')).toBe(true);
-    expect(letters[2].hasAttribute('data-active')).toBe(true);
     expect(letters[3].hasAttribute('data-active')).toBe(true);
     expect(letters[10].hasAttribute('data-active')).toBe(true);
-    for (const skipped of [letters[4], letters[5], letters[6], letters[7], letters[8], letters[9]]) {
+    for (const skipped of [letters[0], letters[1], letters[2], letters[4], letters[5], letters[6], letters[7], letters[8], letters[9]]) {
       expect(skipped.hasAttribute('data-active')).toBe(false);
     }
   });
@@ -939,23 +985,67 @@ describe('Arrastre táctil entre letras', () => {
 
     // Caso reproducible: 10 → 08 → hueco entre 05|06 → 02 → 00
     touchDown(letters[10]);
-    touchMove(root, letters[8]);
-    touchMove(root, 'gap');
-    touchMove(root, letters[2]);
-    touchMove(root, letters[0]);
-    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[8], 120, 10);
+    touchMove(root, 'gap', 95, 10);
+    touchMove(root, letters[2], 40, 10);
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[0], 10, 10);
+    expect(letters[3].hasAttribute('data-active')).toBe(true);
+    flushSwipeExits();
+    expect(letters[0].hasAttribute('data-active')).toBe(true);
 
-    touchEnd(root);
-    vi.advanceTimersByTime(900);
-    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(false);
+    touchEnd(root, 'pointerup', 10, 10);
+    flushSwipeExits();
+    expect(letters[0].hasAttribute('data-active')).toBe(false);
 
     // Gesto independiente hacia delante con el mismo hueco
     touchDown(letters[0]);
-    touchMove(root, letters[2]);
-    touchMove(root, 'gap');
-    touchMove(root, letters[8]);
-    touchMove(root, letters[10]);
-    for (const letter of letters) expect(letter.hasAttribute('data-active')).toBe(true);
+    touchMove(root, letters[2], 40, 10);
+    touchMove(root, 'gap', 95, 10);
+    touchMove(root, letters[8], 120, 10);
+    touchMove(root, letters[10], 140, 10);
+    expect(letters[6].hasAttribute('data-active')).toBe(true);
+    flushSwipeExits();
+    expect(letters[10].hasAttribute('data-active')).toBe(true);
+  });
+
+  it('un desplazamiento vertical dominante termina el gesto sin iluminar más letras', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+
+    touchDown(letters[2], 10, 10);
+    touchMove(root, letters[4], 12, 40);
+    expect(letters[4].hasAttribute('data-active')).toBe(false);
+    expect(letters[2].hasAttribute('data-active')).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(letters[2].hasAttribute('data-active')).toBe(false);
+  });
+
+  it('un segundo dedo corta el seguimiento inmediatamente', () => {
+    const root = mountName();
+    enablePointerCapture(root);
+    const letters = lettersOf(root);
+    initName();
+    vi.advanceTimersByTime(1200);
+
+    touchDown(letters[1], 10, 10);
+    touchMove(root, letters[5], 50, 10);
+    flushSwipeExits();
+    expect(letters[5].hasAttribute('data-active')).toBe(true);
+    document.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerType: 'touch',
+        pointerId: TOUCH_POINTER_ID + 1,
+        clientX: 0,
+        clientY: 200
+      })
+    );
+    flushSwipeExits();
+    expect(letters[5].hasAttribute('data-active')).toBe(false);
   });
 
   it('lostpointercapture o fallo de captura no bloquean un segundo gesto', () => {
@@ -970,7 +1060,8 @@ describe('Arrastre táctil entre letras', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     touchDown(letters[0]);
-    touchMove(root, letters[2]);
+    touchMove(root, letters[2], 40, 10);
+    flushSwipeExits();
     root.dispatchEvent(
       new PointerEvent('lostpointercapture', {
         bubbles: false,
@@ -978,7 +1069,7 @@ describe('Arrastre táctil entre letras', () => {
         pointerId: TOUCH_POINTER_ID
       })
     );
-    vi.advanceTimersByTime(900);
+    flushSwipeExits();
 
     enablePointerCapture(root);
     touchDown(letters[5]);

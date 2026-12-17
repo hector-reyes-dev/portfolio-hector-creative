@@ -60,11 +60,15 @@
   font-size: 56px;
   letter-spacing: -0.035em;
   line-height: .98;
-  /* Evita selección accidental al arrastrar en táctil sin bloquear scroll ni zoom. */
+  /* Táctil: sin lupa ni selección; mouse/híbrido conserva selección del nombre. */
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .hero__name {
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 .hero__role {
   font-family: var(--font-body);
@@ -92,8 +96,9 @@
    canal alfa, proporción de la caja de la letra y glifo ya colocado sobre su
    línea base: se muestran completas (`background-size: 100% 100%`), sin recorte
    ni superficie detrás. Los slots sin imagen conservan el respaldo geométrico
-   (`--tile-surface` + `--tile-mark`). Markup, sorteo aleatorio, timers (delay de
-   restauración de 180 ms) y listeners viven en el JS y no cambian. Los tiles son
+   (`--tile-surface` + `--tile-mark`).    Markup, sorteo aleatorio y listeners en hero-name-hover.ts (mouse 180 ms de
+   salida; táctil tap 900 ms + salida suave 480 ms; swipe suelta por letra al cruzar).
+   Los tiles son
    decorativos: `aria-hidden`, sin foco ni `:hover`; el respaldo usa solo
    `--accent`, `--accent-soft`, `--fill`, `--ink` y `--bg-soft`. */
 .hero__name-letter {
