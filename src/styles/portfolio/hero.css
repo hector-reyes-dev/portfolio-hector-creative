@@ -93,7 +93,7 @@
   vertical-align: baseline;
   /* Al soltar la letra, el texto normal reaparece con un retraso: la imagen ya va
      encogiéndose y la letra entra un poco más tarde. */
-  transition: color .15s var(--ease-out) .14s;
+  transition: color .1s var(--ease-out) .09s;
 }
 /* Estado activo: la letra conserva caja y texto accesible; su tinta se va a
    transparente mientras el tile seleccionado cruza su opacidad (feedback). */
@@ -105,7 +105,7 @@
    al terminar la transición; un hover real durante la salida la cancela y vuelve
    a la curva rápida de inmediato. */
 .hero__name-letter[data-entrance-exit] {
-  transition: color .36s cubic-bezier(.16, 1, .3, 1) .24s;
+  transition: color .234s cubic-bezier(.16, 1, .3, 1) .156s;
 }
 
 .hero__name-tile {
@@ -134,7 +134,7 @@
 .hero__name-letter[data-active][data-active-variant="2"] > .hero__name-tile[data-variant="2"] {
   opacity: 1;
   transform: scale(1.1);
-  transition: opacity .15s var(--ease-out), transform .38s cubic-bezier(.34, 1.56, .64, 1);
+  transition: opacity .15s var(--ease-out), transform .38s cubic-bezier(.34, 1.7, .64, 1);
 }
 
 /* Marca geométrica de respaldo, sin contenido textual: variante 0 centrada
