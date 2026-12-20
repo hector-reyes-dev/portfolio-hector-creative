@@ -72,7 +72,7 @@ describe('head de la home', () => {
     const data = JSON.parse(raw ?? '');
     const types = data['@graph'].map((node: { '@type': string }) => node['@type']);
     expect(types).toEqual(['Person', 'WebSite']);
-    expect(data['@graph'][0]).toMatchObject({ name: 'Héctor Reyes', jobTitle: 'Ingeniero de Producto' });
+    expect(data['@graph'][0]).toMatchObject({ name: 'Héctor Reyes', jobTitle: 'Product AI Engineer · Senior Product Engineer' });
   });
 
   it('con ROBOTS_NOINDEX=true añade una sola meta noindex, nofollow', async () => {
