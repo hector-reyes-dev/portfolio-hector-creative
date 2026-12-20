@@ -87,9 +87,10 @@ const siteContentSchema = z.object({
 
 const rawSiteContent = {
   hero: {
-    role: 'Ingeniero de Producto',
+    role: 'Product AI Engineer · Senior Product Engineer',
     bio: [
-      'Hola, soy Héctor. Desarrollador full-stack con una trayectoria extensa en diseño de interfaces. Construyo productos web completos: del primer wireframe al lanzamiento.',
+      'Hola, soy Héctor Reyes. Diseño y construyo productos digitales e IA aplicada que funcionan en producción.',
+      'Product AI Engineer con 14 años en UI/UX y 6 en full-stack. Convierto problemas ambiguos en código en TypeScript y Python, con seguridad, medición y criterio de negocio.',
       'Me importan el detalle y el rendimiento. Que una interfaz se sienta bien al usarla, no solo al mirarla. Mi trabajo pasa por e-commerce, aplicaciones web y sistemas de diseño.',
       'Este sitio es mi portafolio y mi carta de servicios. Cada caso cuenta el problema que abordé. Si tienes una idea a medias o un producto que no termina de funcionar, hablemos.'
     ]
