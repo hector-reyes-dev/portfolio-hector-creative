@@ -33,6 +33,7 @@ pnpm check:boundaries  # dependency-cruiser sobre src/
 pnpm build             # genera dist/
 pnpm preview           # sirve dist/ localmente
 pnpm test:mutation     # Stryker (manual, no corre en CI)
+pnpm agent:test    # check + build
 ```
 
 ## CI
